@@ -10,10 +10,11 @@
  *   wiring-board build     --graph .wiring/graph.json [--overlay .wiring/overlay.json] [--out .wiring/board.json]
  *   wiring-board validate  <board.json|graph.json> [--config wiring.config.json] [--overlay overlay.json] [--root <repo>] [--strict]
  *   wiring-board report    <board.json|graph.json> [--limit 25]
- *   wiring-board query     <board.json|graph.json> <name>
+ *   wiring-board query     <board.json|graph.json> <name> [--format text|mermaid]
  *   wiring-board diff      <before.json> <after.json> [--fail]   (fails on drift: removed names, lost edges, new orphans, new unresolved)
- *   wiring-board render    <board.json|graph.json> [--out wiring-board.html] [--template my-template.html]
- *   wiring-board all       --config wiring.config.json [--overlay .wiring/overlay.json] [--out-dir .wiring]
+ *   wiring-board render    <board.json|graph.json> [--format html|md|mermaid|sarif] [--out <file>|-] [--link-base <url>] [--path-prefix <dir/>] [--max-chars N] [--orphans] [--template t.html]
+ *   wiring-board serve     [.wiring|board.html] [--port 4173] [--host 127.0.0.1]
+ *   wiring-board all       --config wiring.config.json [--overlay .wiring/overlay.json] [--out-dir .wiring] [--link-base <url>] [--path-prefix <dir/>]
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -24,12 +25,32 @@ import { validateBoard, validateConfig, validateOverlay } from "./lib/validate.m
 import { report, query, diff } from "./lib/report.mjs";
 import { render } from "./lib/render.mjs";
 import { initConfig, loadPresets } from "./lib/init.mjs";
+import { toMarkdown, toMermaid, toSarif, chainMermaid } from "./lib/views.mjs";
+import { serve } from "./lib/serve.mjs";
 
 /** @typedef {import("./lib/validate.mjs").Issue} Issue */
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
-const BOOLEAN_FLAGS = new Set(["strict", "fail", "force", "help"]);
+const BOOLEAN_FLAGS = new Set(["strict", "fail", "force", "help", "orphans"]);
+const DEFAULT_OUT = { html: "wiring-board.html", md: "board.md", mermaid: "board.mmd", sarif: "board.sarif" };
+
+/**
+ * Render a board in one format.
+ * @param {any} board @param {string} format @param {Record<string,string|boolean>} flags
+ */
+function renderAs(board, format, flags) {
+  const linkBase = str(flags, "link-base"), pathPrefix = str(flags, "path-prefix");
+  const maxChars = str(flags, "max-chars");
+  if (format === "html") return render(board, { template: str(flags, "template") });
+  if (format === "md") return toMarkdown(board, { linkBase, pathPrefix, ...(maxChars ? { maxChars: Number(maxChars) } : {}) });
+  if (format === "mermaid") return toMermaid(board);
+  if (format === "sarif") return JSON.stringify(toSarif(board, { pathPrefix, orphans: !!flags.orphans }), null, 2) + "\n";
+  throw new Error(`unknown --format "${format}"; use html, md, mermaid or sarif`);
+}
+
+/** @param {string} p @param {string} text */
+const emit = (p, text) => { if (p === "-") process.stdout.write(text); else write(p, text); };
 
 /** @param {string[]} argv */
 function parse(argv) {
@@ -135,7 +156,8 @@ export function main(argv) {
     }
     case "query": {
       if (!pos[0] || !pos[1]) { process.stderr.write("usage: wiring-board query <board.json> <name>\n"); return 2; }
-      process.stdout.write(query(readJson(pos[0]), pos.slice(1).join(" ")));
+      const g = readJson(pos[0]), name = pos.slice(1).join(" ");
+      process.stdout.write(str(flags, "format") === "mermaid" ? chainMermaid(g, name) : query(g, name));
       return 0;
     }
     case "diff": {
@@ -146,12 +168,19 @@ export function main(argv) {
     }
     case "render": {
       if (!pos[0]) { process.stderr.write("usage: wiring-board render <board.json> [--out wiring-board.html]\n"); return 2; }
-      const outPath = str(flags, "out", "wiring-board.html") ?? "wiring-board.html";
+      const format = str(flags, "format", "html") ?? "html";
+      const outPath = str(flags, "out", DEFAULT_OUT[/** @type {keyof typeof DEFAULT_OUT} */ (format)] ?? "board.out") ?? "board.out";
       const board = readJson(pos[0]);
       const issues = validateBoard(board);
       if (issues.some((i) => i.level === "error")) return printIssues(issues, false);
-      write(outPath, render(board, { template: str(flags, "template") }));
-      process.stdout.write(`wrote ${outPath}\n`);
+      emit(outPath, renderAs(board, format, flags));
+      if (outPath !== "-") process.stdout.write(`wrote ${outPath}\n`);
+      return 0;
+    }
+    case "serve": {
+      serve({ target: pos[0] ?? ".wiring", port: Number(str(flags, "port", "4173")), host: str(flags, "host", "127.0.0.1") })
+        .then(({ url }) => process.stdout.write(`serving the wiring board at ${url}\n- VS Code / Cursor: run "Simple Browser: Show" and paste the URL\n- Codespaces / dev containers: open the forwarded port in the Ports panel\n- Ctrl+C to stop\n`))
+        .catch((e) => { process.stderr.write(`error: ${e instanceof Error ? e.message : String(e)}\n`); process.exitCode = 1; });
       return 0;
     }
     case "all": {
@@ -170,8 +199,9 @@ export function main(argv) {
       write(join(dir, "board.json"), JSON.stringify(board, null, 2) + "\n");
       write(join(dir, "report.md"), report(board));
       const issues = validateBoard(board, { root: dirname(resolve(cfgPath)) + "/" + (config.root ?? ".") });
-      if (!issues.some((i) => i.level === "error")) write(join(dir, "wiring-board.html"), render(board));
-      process.stdout.write(`wrote ${dir}/graph.json, board.json, report.md${issues.some((i) => i.level === "error") ? "" : ", wiring-board.html"}: ${board.nodes.length} names, ${board.edges.length} edges, ${board.unresolved.length} unresolved, ${board.findings.length} findings\n`);
+      const ok = !issues.some((i) => i.level === "error");
+      if (ok) for (const f of /** @type {const} */ (["html", "md", "mermaid", "sarif"])) write(join(dir, DEFAULT_OUT[f]), renderAs(board, f, flags));
+      process.stdout.write(`wrote ${dir}/graph.json, board.json, report.md${ok ? ", wiring-board.html, board.md, board.mmd, board.sarif" : ""}: ${board.nodes.length} names, ${board.edges.length} edges, ${board.unresolved.length} unresolved, ${board.findings.length} findings\n`);
       return printIssues(issues, !!flags.strict);
     }
     case "--version": case "version": process.stdout.write(VERSION + "\n"); return 0;

@@ -25,6 +25,8 @@ Read `report` and `query` output rather than the raw graph.
 - The renderer (`assets/board-template.html`) must keep: every count derived in the page, all user
   strings escaped, no network requests, keyboard access, light and dark themes. `tests/render.test.mjs`
   runs it in a real DOM, including an injection test.
+- Text views (`scripts/lib/views.mjs`: Markdown, Mermaid, SARIF) must escape every data string;
+  `tests/views.test.mjs` parses the Markdown as GFM and checks table columns survive hostile text.
 - Keep `SKILL.md` under 500 lines; put depth in `references/`.
 
 ## Conventions

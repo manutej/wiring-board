@@ -14,6 +14,10 @@ agents can both reason from:
 - a **glue matrix**: what keeps each pair of layers in sync today (nothing, names, a hand-kept list, construction);
 - **verified findings**, with P1 breaks shown as "what one side sends" next to "what the other side reads".
 
+Besides the interactive page, the same board renders as **GitHub Markdown with Mermaid** (PRs, issues,
+Actions job summaries, Copilot Chat), **SARIF** (code-scanning alerts and PR annotations) and plain
+**Mermaid**, and `serve` opens the map in VS Code's Simple Browser or a Codespaces port.
+
 It ships as a vendor-neutral [Agent Skill](https://agentskills.io/specification) (works with GitHub
 Copilot, OpenAI Codex, Claude Code, Cursor, Gemini CLI, and anything that reads `AGENTS.md`) plus a
 zero-dependency Node CLI you can run by hand or in CI.
@@ -66,8 +70,23 @@ npm run pack:skill                                            # dist/wiring-boar
 | Gemini CLI | `.gemini/skills/` | `~/.gemini/skills/` |
 
 For agents that only read `AGENTS.md` / `copilot-instructions.md`, paste the snippet from
-[`references/09-portability.md`](skills/wiring-board/references/09-portability.md). A Copilot custom
-agent is included at [`.github/agents/wiring-board.agent.md`](.github/agents/wiring-board.agent.md).
+[`references/09-portability.md`](skills/wiring-board/references/09-portability.md). For GitHub Copilot the repo
+also ships a custom agent ([`.github/agents/wiring-board.agent.md`](.github/agents/wiring-board.agent.md)) and a
+prompt file ([`.github/prompts/wiring-board.prompt.md`](.github/prompts/wiring-board.prompt.md), `/wiring-board` in VS Code chat).
+
+## Views: one board, wherever people look
+
+| view | how | shows up in |
+|---|---|---|
+| interactive map | `wiring-board.html`, or `serve .wiring` | browsers, VS Code / Cursor Simple Browser, Codespaces ports, GitHub Pages, CI artifacts |
+| GitHub Markdown + Mermaid | `board.md` (`render --format md`) | PRs, issues, wikis, Actions job summaries, Copilot Chat, Markdown previews |
+| Mermaid | `board.mmd`, `query <name> --format mermaid` | GitHub, VS Code chat, Visual Studio, GitLab, Notion, Obsidian |
+| SARIF 2.1.0 | `board.sarif` (`render --format sarif`) | GitHub code scanning and PR annotations, VS Code SARIF Viewer |
+| text | `report.md` | terminals, logs, agents |
+
+Drop [`assets/github/wiring-board.yml`](skills/wiring-board/assets/github/wiring-board.yml) into `.github/workflows/`
+to get the job summary, a sticky PR comment, code-scanning alerts and optional Pages on every PR.
+Details: [`references/11-views.md`](skills/wiring-board/references/11-views.md).
 
 ## How it works
 
@@ -99,9 +118,10 @@ flowchart LR
 | `build --graph <g> [--overlay <o>] [--out]` | merge graph + overlay → `board.json`, then validate |
 | `validate <board> [--config <c>] [--overlay <o>] [--root <repo>] [--strict]` | schema + law ontology; `--root` checks anchored files exist |
 | `report <board> [--limit 25]` | markdown summary for people and agents |
-| `query <board> <name>` | one name's restatement chain with anchors |
+| `query <board> <name> [--format mermaid]` | one name's restatement chain with anchors, as text or Mermaid |
 | `diff <before> <after> [--fail]` | drift gate for CI: fails on removed names, lost edges, new orphans, new unresolved |
-| `render <board> [--out] [--template]` | self-contained HTML board |
+| `render <board> [--format html\|md\|mermaid\|sarif] [--out <file>\|-] [--link-base] [--path-prefix]` | HTML board, GitHub Markdown + Mermaid, Mermaid, or SARIF |
+| `serve [.wiring] [--port] [--host]` | serve the board for Simple Browser, forwarded ports or any browser |
 | `all --config <file> [--overlay] [--out-dir]` | everything above in one go |
 
 ## The skill
@@ -117,7 +137,8 @@ flowchart LR
 7. [Reading the board](skills/wiring-board/references/07-reading-the-board.md): sections, customising, sharing
 8. [Orchestration](skills/wiring-board/references/08-orchestration.md): one agent or many, with prompts
 9. [Portability](skills/wiring-board/references/09-portability.md): install paths, AGENTS.md, CI, manual mode
-10. [Worked examples](skills/wiring-board/references/10-worked-examples.md), [glossary](skills/wiring-board/references/glossary.md)
+10. [Worked examples](skills/wiring-board/references/10-worked-examples.md)
+11. [Views](skills/wiring-board/references/11-views.md): GitHub, Copilot, VS Code, JetBrains, CI; [glossary](skills/wiring-board/references/glossary.md)
 
 The contract is JSON Schema 2020-12: [`config.schema.json`](skills/wiring-board/schemas/config.schema.json),
 [`overlay.schema.json`](skills/wiring-board/schemas/overlay.schema.json), [`board.schema.json`](skills/wiring-board/schemas/board.schema.json).
@@ -126,7 +147,7 @@ The contract is JSON Schema 2020-12: [`config.schema.json`](skills/wiring-board/
 
 ```bash
 npm install          # dev only: typescript, jsdom, @types/node
-npm run check        # strict typecheck (JSDoc), 57 tests incl. real-DOM render and injection tests, example build
+npm run check        # strict typecheck (JSDoc), 67 tests incl. real-DOM render, GFM structure and injection tests, example build
 ```
 
 The engine is plain ES modules with JSDoc types checked by `tsc --strict`; no build step, no runtime

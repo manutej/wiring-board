@@ -1,0 +1,44 @@
+# Builds the example board on every push: Markdown + Mermaid in the job summary, the HTML board as an
+# artifact, and (when the repository variable WIRING_BOARD_PAGES is "true" and Pages uses GitHub
+# Actions as its source) a live demo on GitHub Pages.
+name: example-board
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the toy-notes board
+        working-directory: examples/toy-notes
+        run: |
+          node ../../skills/wiring-board/scripts/wiring-board.mjs all --config wiring.config.json --strict \
+            --link-base "${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}" \
+            --path-prefix examples/toy-notes/
+      - name: Job summary
+        run: cat examples/toy-notes/.wiring/board.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toy-notes-wiring-board
+          path: examples/toy-notes/.wiring/
+  pages:
+    if: github.ref == 'refs/heads/main' && vars.WIRING_BOARD_PAGES == 'true'
+    needs: board
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: toy-notes-wiring-board, path: site }
+      - run: cp site/wiring-board.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

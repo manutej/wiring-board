@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "wiring-board: build",
+      "type": "shell",
+      "command": "node ${workspaceFolder}/skills/wiring-board/scripts/wiring-board.mjs all --config examples/toy-notes/wiring.config.json --out-dir examples/toy-notes/.wiring",
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "wiring-board: serve (open in Simple Browser)",
+      "type": "shell",
+      "command": "node ${workspaceFolder}/skills/wiring-board/scripts/wiring-board.mjs serve examples/toy-notes/.wiring",
+      "isBackground": true,
+      "problemMatcher": { "pattern": { "regexp": "^x$" }, "background": { "activesBegin": true, "beginsPattern": "^serving", "endsPattern": "^serving" } }
+    },
+    {
+      "label": "wiring-board: report",
+      "type": "shell",
+      "command": "node ${workspaceFolder}/skills/wiring-board/scripts/wiring-board.mjs report examples/toy-notes/.wiring/board.json",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -73,3 +73,16 @@ test("cli: init --root writes a root relative to the config file", () => {
   const g = JSON.parse(readFileSync(join(dir, "g.json"), "utf8"));
   assert.ok(g.nodes.length > 0);
 });
+
+test("cli: render to md, mermaid and sarif, including stdout", () => {
+  const dir = mkdtempSync(join(tmpdir(), "wb-views-"));
+  cpSync(TOY, dir, { recursive: true });
+  assert.equal(run(["all", "--config", "wiring.config.json"], dir).status, 0);
+  for (const f of ["board.md", "board.mmd", "board.sarif"]) assert.ok(existsSync(join(dir, ".wiring", f)), f);
+  const md = run(["render", ".wiring/board.json", "--format", "md", "--out", "-", "--link-base", "https://github.com/o/r/blob/x"], dir);
+  assert.equal(md.status, 0); assert.match(md.stdout, /^# toy-notes wiring board/); assert.match(md.stdout, /github\.com\/o\/r\/blob\/x\/server\/router\.go#L9/);
+  const sarif = JSON.parse(run(["render", ".wiring/board.json", "--format", "sarif", "--out", "-"], dir).stdout);
+  assert.equal(sarif.version, "2.1.0");
+  assert.match(run(["query", ".wiring/board.json", "notes.add", "--format", "mermaid"], dir).stdout, /^flowchart LR/);
+  assert.equal(run(["render", ".wiring/board.json", "--format", "pdf"], dir).status, 1);
+});

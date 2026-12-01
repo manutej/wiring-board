@@ -95,7 +95,8 @@
 
 /**
  * @typedef {Object} EvidenceItem
- * @property {string} anchor
+ * @property {string} [anchor]   a line in a file
+ * @property {string} [command]  or the command whose output is the evidence
  * @property {string} quote
  * @property {string[]} [highlight]
  */

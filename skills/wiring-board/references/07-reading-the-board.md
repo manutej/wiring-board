@@ -1,5 +1,8 @@
 # 07 · Reading, customising and sharing the board
 
+This page covers the interactive HTML board. The same board also renders as GitHub Markdown with
+Mermaid, plain Mermaid and SARIF, for PRs, job summaries, Copilot Chat and code scanning: see `11-views.md`.
+
 `wb render board.json --out wiring-board.html` (or `wb all`) writes one self-contained HTML file: no
 network, no fonts, no libraries. It works offline, in light and dark mode, with keyboard and screen
 readers, and on a phone (the map scrolls sideways, the panel moves below it).

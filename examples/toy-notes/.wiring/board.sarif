@@ -1,0 +1,477 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "wiring-board",
+          "version": "1.1.0",
+          "informationUri": "https://github.com/manutej/wiring-board",
+          "rules": [
+            {
+              "id": "wiring-board/break",
+              "name": "Break",
+              "shortDescription": {
+                "text": "A user hits wrong behaviour because two layers disagree."
+              },
+              "fullDescription": {
+                "text": "A user hits wrong behaviour because two layers disagree."
+              },
+              "helpUri": "https://github.com/manutej/wiring-board/blob/main/skills/wiring-board/references/05-findings-protocol.md",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "wiring-board",
+                  "maintainability"
+                ]
+              }
+            },
+            {
+              "id": "wiring-board/inconsistency",
+              "name": "Inconsistency",
+              "shortDescription": {
+                "text": "Two places that should agree say different things."
+              },
+              "fullDescription": {
+                "text": "Two places that should agree say different things."
+              },
+              "helpUri": "https://github.com/manutej/wiring-board/blob/main/skills/wiring-board/references/05-findings-protocol.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "wiring-board",
+                  "maintainability"
+                ]
+              }
+            },
+            {
+              "id": "wiring-board/dead",
+              "name": "Dead",
+              "shortDescription": {
+                "text": "Declared but never reached from any other layer."
+              },
+              "fullDescription": {
+                "text": "Declared but never reached from any other layer."
+              },
+              "helpUri": "https://github.com/manutej/wiring-board/blob/main/skills/wiring-board/references/05-findings-protocol.md",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "wiring-board",
+                  "maintainability"
+                ]
+              }
+            },
+            {
+              "id": "wiring-board/unglued",
+              "name": "Unglued",
+              "shortDescription": {
+                "text": "Nothing checks that this pair of layers stays in sync."
+              },
+              "fullDescription": {
+                "text": "Nothing checks that this pair of layers stays in sync."
+              },
+              "helpUri": "https://github.com/manutej/wiring-board/blob/main/skills/wiring-board/references/05-findings-protocol.md",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "wiring-board",
+                  "maintainability"
+                ]
+              }
+            },
+            {
+              "id": "wiring-board/unresolved",
+              "name": "UnresolvedReference",
+              "shortDescription": {
+                "text": "A call site, documentation cell or import names something the target layer does not have."
+              },
+              "fullDescription": {
+                "text": "A call site, documentation cell or import names something the target layer does not have."
+              },
+              "helpUri": "https://github.com/manutej/wiring-board/blob/main/skills/wiring-board/references/05-findings-protocol.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "wiring-board",
+                  "maintainability"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "wiring-board/"
+      },
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "description": {
+            "text": "repository root"
+          }
+        }
+      },
+      "results": [
+        {
+          "ruleId": "wiring-board/break",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "CW-01 (P1, confirmed): Python client sends `title` for notes.add; the router reads `name`, so every Python-created note has an empty name\nRepro: grep -n 'notes.add' clients/python/notes/client.py clients/js/client.js; grep -n 'params\\[\"name\"\\]' server/router.go"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "clients/python/notes/client.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/router.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              },
+              "message": {
+                "text": "other side of CW-01"
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardFinding/v1": "318dbe3c3423026936722fbe32e5d5e2"
+          },
+          "properties": {
+            "id": "CW-01",
+            "severity": "P1",
+            "verdict": "CONFIRMED",
+            "dimension": "clients-vs-wire"
+          }
+        },
+        {
+          "ruleId": "wiring-board/break",
+          "ruleIndex": 0,
+          "level": "warning",
+          "message": {
+            "text": "CW-02 (P2, confirmed): JS client sends notes.archive; the router has no case for it and returns nil, nil\nRepro: grep -n 'notes.archive' clients/js/client.js server/router.go"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "clients/js/client.js",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/router.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 6,
+                  "endLine": 21
+                }
+              },
+              "message": {
+                "text": "other side of CW-02"
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardFinding/v1": "6f1978e015153a03f41be056cfdf4d51"
+          },
+          "properties": {
+            "id": "CW-02",
+            "severity": "P2",
+            "verdict": "CONFIRMED",
+            "dimension": "clients-vs-wire"
+          }
+        },
+        {
+          "ruleId": "wiring-board/break",
+          "ruleIndex": 0,
+          "level": "warning",
+          "message": {
+            "text": "JC-01 (P2, confirmed): CLI `archive` calls MCP tool notes_archive, which no server registers\nRepro: grep -n 'notes_archive' cli/index.js mcp/server.ts"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cli/index.js",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mcp/server.ts",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4,
+                  "endLine": 14
+                }
+              },
+              "message": {
+                "text": "other side of JC-01"
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardFinding/v1": "f46719281a7455b3ddaabf917fb9a911"
+          },
+          "properties": {
+            "id": "JC-01",
+            "severity": "P2",
+            "verdict": "CONFIRMED",
+            "dimension": "chain"
+          }
+        },
+        {
+          "ruleId": "wiring-board/inconsistency",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "DC-01 (P2, confirmed): docs/api.md documents `notes tag` and wire `notes.tag`; neither exists in code\nRepro: grep -rn 'tag' cli server mcp"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/api.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardFinding/v1": "ad65ce865b070b34fe09680438788eb1"
+          },
+          "properties": {
+            "id": "DC-01",
+            "severity": "P2",
+            "verdict": "CONFIRMED",
+            "dimension": "docs-vs-code"
+          }
+        },
+        {
+          "ruleId": "wiring-board/dead",
+          "ruleIndex": 2,
+          "level": "note",
+          "message": {
+            "text": "JC-02 (P3, confirmed): Router case notes.compact has no caller on any surface\nRepro: grep -rn 'notes.compact' --include='*.{js,ts,py,md}' ."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/router.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardFinding/v1": "577eded028343059ee44715640baefde"
+          },
+          "properties": {
+            "id": "JC-02",
+            "severity": "P3",
+            "verdict": "CONFIRMED",
+            "dimension": "chain"
+          }
+        },
+        {
+          "ruleId": "wiring-board/unglued",
+          "ruleIndex": 3,
+          "level": "note",
+          "message": {
+            "text": "CF-01 (P3, uncertain): NOTES_TOKEN is read by the server but documented nowhere\nRepro: grep -rn NOTES_TOKEN ."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "server/router.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardFinding/v1": "00c94eef1d5f112a71d0ae4fdeecafa2"
+          },
+          "properties": {
+            "id": "CF-01",
+            "severity": "P3",
+            "verdict": "UNCERTAIN",
+            "dimension": "config"
+          }
+        },
+        {
+          "ruleId": "wiring-board/inconsistency",
+          "ruleIndex": 1,
+          "level": "note",
+          "message": {
+            "text": "DC-02 (P3, intentional): Export is documented as MCP-only; the CLI deliberately has no export command"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/api.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardFinding/v1": "e25efeb370e3ff1d27229a8b270147e3"
+          },
+          "suppressions": [
+            {
+              "kind": "external",
+              "justification": "documented as intentional"
+            }
+          ],
+          "properties": {
+            "id": "DC-02",
+            "severity": "P3",
+            "verdict": "INTENTIONAL",
+            "dimension": "docs-vs-code"
+          }
+        },
+        {
+          "ruleId": "wiring-board/unresolved",
+          "ruleIndex": 4,
+          "level": "warning",
+          "message": {
+            "text": "cli cell names no cli node: `notes tag <id> <tag>` (join doc>cli)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/api.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardUnresolved/v1": "508825b4a6d26752239c79052a0a968b"
+          }
+        },
+        {
+          "ruleId": "wiring-board/unresolved",
+          "ruleIndex": 4,
+          "level": "warning",
+          "message": {
+            "text": "wire cell names no wire node: `notes.tag` (join doc>wire)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/api.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardUnresolved/v1": "e48e78a805aea01d21f5cf5d1ecc8801"
+          }
+        },
+        {
+          "ruleId": "wiring-board/unresolved",
+          "ruleIndex": 4,
+          "level": "warning",
+          "message": {
+            "text": "no mcp node named \"notes_archive\": notes_archive (join cli>mcp)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cli/index.js",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "wiringBoardUnresolved/v1": "373a5d0bd3476c8bf745a606a3244823"
+          }
+        }
+      ],
+      "properties": {
+        "subject": {
+          "name": "toy-notes",
+          "repo": "examples/toy-notes",
+          "commit": "example"
+        }
+      }
+    }
+  ]
+}

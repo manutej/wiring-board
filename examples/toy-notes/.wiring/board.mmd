@@ -1,0 +1,23 @@
+flowchart TB
+  L0[/"Documented rows<br/>7 names · 2 no partner · 1 in P1/P2"/]
+  L1["CLI commands<br/>5 names · 1 no partner · 1 in P1/P2"]
+  L2["MCP tools<br/>5 names · 0 no partner"]
+  L3["Wire methods<br/>6 names · 1 no partner · 1 in P1/P2"]
+  L4["JS client sends<br/>5 names · 2 no partner · 1 in P1/P2"]
+  L5["Python client sends<br/>3 names · 0 no partner · 1 in P1/P2"]
+  L6["Test invocations<br/>2 names · 0 no partner"]
+  L7["Env vars read<br/>3 names · 1 no partner"]
+  L8[/"Env vars documented<br/>2 names · 0 no partner"/]
+  L9[("JS/TS modules<br/>8 names · 0 no partner")]
+  L0 -->|"doc#62;cli: 4/7 · 1 unresolved"| L1
+  L0 -->|"doc#62;mcp: 5/7"| L2
+  L0 -->|"doc#62;wire: 5/7 · 1 unresolved"| L3
+  L1 -->|"cli#62;mcp: 4/5 · 1 unresolved"| L2
+  L2 -->|"mcp#62;wire: 5/5"| L3
+  L4 -->|"js#62;wire: 3/5"| L3
+  L5 -->|"py#62;wire: 3/3"| L3
+  L6 -->|"tests#62;cli: 2/2"| L1
+  L8 -->|"envdoc#62;env: 2/2"| L7
+  L9 -->|"imports: 4/8"| L9
+  classDef gap stroke:#b3261e,stroke-width:2px
+  class L0,L1 gap

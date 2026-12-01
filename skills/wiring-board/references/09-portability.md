@@ -42,7 +42,10 @@ file-to-interface map: follow `.agents/skills/wiring-board/SKILL.md`. Config liv
 `node .agents/skills/wiring-board/scripts/wiring-board.mjs all --config wiring.config.json`.
 ```
 
-A Copilot custom agent definition is included at `.github/agents/wiring-board.agent.md` in the repository.
+The repository also ships Copilot files you can copy: a custom agent (`.github/agents/wiring-board.agent.md`)
+and a prompt file (`.github/prompts/wiring-board.prompt.md`, run as `/wiring-board` in VS Code chat).
+For views inside Copilot and on GitHub (chat Markdown, Simple Browser, PR comments, code scanning, Pages),
+see `11-views.md`.
 
 ## CI (any runner with Node 18+)
 
