@@ -1,0 +1,9 @@
+{
+  "id": "make-targets",
+  "description": "Makefile targets (the entry points CI and humans run).",
+  "detect": { "include": ["**/Makefile", "**/*.mk"], "contains": ":" },
+  "layers": [
+    { "id": "make", "label": "Make targets", "kind": "interface", "source": "target: lines",
+      "extract": [ { "type": "regex", "include": ["**/Makefile", "**/*.mk"], "pattern": "^([A-Za-z0-9][\\w.-]*)\\s*:(?!=)", "name": "$1" } ] }
+  ]
+}

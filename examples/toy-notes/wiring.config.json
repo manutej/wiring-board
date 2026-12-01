@@ -1,0 +1,42 @@
+{
+  "title": "toy-notes wiring board",
+  "subject": { "name": "toy-notes", "repo": "examples/toy-notes", "commit": "example" },
+  "root": ".",
+  "exclude": ["wiring.config.json", ".wiring/**"],
+  "layers": [
+    { "id": "doc", "label": "Documented rows", "kind": "doc", "source": "docs/api.md table rows",
+      "extract": [ { "type": "markdown-table", "include": ["docs/**/*.md"], "nameColumn": "Capability", "cells": { "cli": "CLI", "mcp": "MCP tool", "wire": "Wire" } } ] },
+    { "id": "cli", "label": "CLI commands", "kind": "interface", "source": "program.command(...) literals",
+      "extract": [ { "type": "regex", "include": ["cli/**/*.js"], "pattern": "\\.command\\(\\s*\"([a-z][\\w-]*)", "name": "$1" } ] },
+    { "id": "mcp", "label": "MCP tools", "kind": "interface", "source": "registerTool(...) literals",
+      "extract": [ { "type": "regex", "include": ["mcp/**/*.ts"], "pattern": "registerTool\\(\\s*\"([a-z][\\w]*)\"", "name": "$1" } ] },
+    { "id": "wire", "label": "Wire methods", "kind": "transport", "source": "router.go case labels",
+      "extract": [ { "type": "regex", "include": ["server/**/*.go"], "pattern": "case\\s+\"([a-z]+\\.[a-zA-Z]+)\"", "name": "$1" } ] },
+    { "id": "js", "label": "JS client sends", "kind": "client", "source": "this.send(\"...\") literals",
+      "extract": [ { "type": "regex", "include": ["clients/js/**/*.js"], "pattern": "this\\.send\\(\\s*\"([\\w.]+)\"", "name": "$1" } ] },
+    { "id": "py", "label": "Python client sends", "kind": "client", "source": "self._send(\"...\") literals",
+      "extract": [ { "type": "regex", "include": ["clients/python/**/*.py"], "pattern": "self\\._send\\(\\s*\"([\\w.]+)\"", "name": "$1" } ] },
+    { "id": "tests", "label": "Test invocations", "kind": "test", "source": "run([...]) calls in tests",
+      "extract": [ { "type": "regex", "include": ["tests/**/*.test.js"], "pattern": "test\\(\\s*\"([^\"]+)\"", "name": "$1" } ] },
+    { "id": "env", "label": "Env vars read", "kind": "config", "source": "os.Getenv / os.getenv literals",
+      "extract": [
+        { "type": "regex", "include": ["**/*.go"], "pattern": "os\\.Getenv\\(\"([A-Z_]+)\"\\)", "name": "$1" },
+        { "type": "regex", "include": ["**/*.py"], "pattern": "os\\.getenv\\(\"([A-Z_]+)\"\\)", "name": "$1" } ] },
+    { "id": "envdoc", "label": "Env vars documented", "kind": "doc", "source": "README configuration table",
+      "extract": [ { "type": "regex", "include": ["README.md"], "pattern": "^\\|\\s*`([A-Z][A-Z0-9_]+)`", "name": "$1" } ] },
+    { "id": "files", "label": "JS/TS modules", "kind": "filesystem", "source": "source files",
+      "extract": [ { "type": "files", "include": ["**/*.{js,ts}"] } ] }
+  ],
+  "joins": [
+    { "id": "doc>cli", "type": "cells", "from": "doc", "to": "cli", "stripPrefix": ["notes "], "match": "longest-prefix", "description": "the CLI cell of each documented row" },
+    { "id": "doc>mcp", "type": "cells", "from": "doc", "to": "mcp", "description": "the MCP cell of each documented row" },
+    { "id": "doc>wire", "type": "cells", "from": "doc", "to": "wire", "description": "the Wire cell of each documented row" },
+    { "id": "cli>mcp", "type": "call-site", "from": "cli", "to": "mcp", "include": ["cli/**/*.js"], "pattern": "callTool\\(\\s*\"([\\w]+)\"", "target": "$1", "scope": "nearest-preceding", "description": "callTool(\"...\") after each command" },
+    { "id": "mcp>wire", "type": "call-site", "from": "mcp", "to": "wire", "include": ["mcp/**/*.ts"], "pattern": "rpc\\(\\s*\"([\\w.]+)\"", "target": "$1", "scope": "nearest-preceding", "description": "rpc(\"...\") inside each tool" },
+    { "id": "js>wire", "type": "exact", "from": "js", "to": "wire", "description": "same wire literal" },
+    { "id": "py>wire", "type": "exact", "from": "py", "to": "wire", "description": "same wire literal" },
+    { "id": "tests>cli", "type": "call-site", "from": "tests", "to": "cli", "kind": "tests", "include": ["tests/**/*.test.js"], "pattern": "run\\(\\[\\s*\"([\\w-]+)\"", "target": "$1", "scope": "nearest-preceding", "description": "run([\"cmd\", ...]) inside each test" },
+    { "id": "envdoc>env", "type": "exact", "from": "envdoc", "to": "env", "kind": "documents", "description": "documented variable name = variable read" },
+    { "id": "imports", "type": "import", "from": "files", "to": "files", "include": ["**/*.{js,ts}"], "pattern": "(?:\\bimport\\s[^'\"`;]*?from\\s*|\\brequire\\s*\\(\\s*)['\"]([^'\"]+)['\"]", "target": "$1", "description": "relative imports" }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/manutej/wiring-board/schemas/config.schema.json",
+  "title": "Wiring board extraction config",
+  "description": "Declares the layers (surfaces) of a system, how to extract the names on each layer from files, and how to join layers. Every rule is a literal-string or regex rule so a human can re-run it with grep.",
+  "type": "object",
+  "required": ["layers"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "title": { "type": "string" },
+    "subject": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "name": { "type": "string" }, "repo": { "type": "string" }, "commit": { "type": "string" } }
+    },
+    "root": { "type": "string" },
+    "exclude": { "type": "array", "items": { "type": "string" } },
+    "maxFileBytes": { "type": "integer", "minimum": 1 },
+    "layers": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/layer" } },
+    "joins": { "type": "array", "items": { "$ref": "#/$defs/join" } }
+  },
+  "$defs": {
+    "globs": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "normalize": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          { "enum": ["lower", "upper", "trim", "snake", "kebab", "camel", "dot", "words", "alnum"] },
+          {
+            "type": "object", "required": ["op", "pattern", "with"], "additionalProperties": false,
+            "properties": { "op": { "const": "replace" }, "pattern": { "type": "string" }, "flags": { "type": "string" }, "with": { "type": "string" } }
+          }
+        ]
+      }
+    },
+    "layer": {
+      "type": "object",
+      "required": ["id", "label", "extract"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+        "label": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["doc", "interface", "implementation", "transport", "client", "test", "config", "filesystem", "other"] },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "source": { "type": "string" },
+        "extract": { "type": "array", "items": { "$ref": "#/$defs/extractor" } }
+      }
+    },
+    "extractor": {
+      "anyOf": [
+        {
+          "type": "object", "required": ["type", "include", "pattern", "name"], "additionalProperties": false,
+          "properties": {
+            "type": { "const": "regex" },
+            "include": { "$ref": "#/$defs/globs" },
+            "exclude": { "type": "array", "items": { "type": "string" } },
+            "pattern": { "type": "string", "minLength": 1 },
+            "flags": { "type": "string", "pattern": "^[gimsuy]*$" },
+            "name": { "type": "string", "minLength": 1 },
+            "detail": { "type": "string" },
+            "attrs": { "type": "object", "additionalProperties": { "type": "string" } }
+          }
+        },
+        {
+          "type": "object", "required": ["type", "include", "nameColumn", "cells"], "additionalProperties": false,
+          "properties": {
+            "type": { "const": "markdown-table" },
+            "include": { "$ref": "#/$defs/globs" },
+            "exclude": { "type": "array", "items": { "type": "string" } },
+            "nameColumn": { "type": "string", "minLength": 1 },
+            "cells": { "type": "object", "additionalProperties": { "type": "string" } }
+          }
+        },
+        {
+          "type": "object", "required": ["type", "include"], "additionalProperties": false,
+          "properties": {
+            "type": { "const": "files" },
+            "include": { "$ref": "#/$defs/globs" },
+            "exclude": { "type": "array", "items": { "type": "string" } },
+            "nameAs": { "enum": ["path", "stem", "dir"] }
+          }
+        }
+      ]
+    },
+    "join": {
+      "anyOf": [
+        {
+          "type": "object", "required": ["id", "type", "from", "to"], "additionalProperties": false,
+          "properties": {
+            "id": { "type": "string" }, "type": { "const": "exact" }, "from": { "type": "string" }, "to": { "type": "string" },
+            "kind": { "$ref": "#/$defs/edgeKind" }, "description": { "type": "string" },
+            "normalize": { "$ref": "#/$defs/normalize" }, "normalizeFrom": { "$ref": "#/$defs/normalize" }, "normalizeTo": { "$ref": "#/$defs/normalize" }
+          }
+        },
+        {
+          "type": "object", "required": ["id", "type", "from", "to", "include", "pattern", "target"], "additionalProperties": false,
+          "properties": {
+            "id": { "type": "string" }, "type": { "const": "call-site" }, "from": { "type": "string" }, "to": { "type": "string" },
+            "kind": { "$ref": "#/$defs/edgeKind" }, "description": { "type": "string" },
+            "include": { "$ref": "#/$defs/globs" }, "exclude": { "type": "array", "items": { "type": "string" } },
+            "pattern": { "type": "string", "minLength": 1 }, "flags": { "type": "string", "pattern": "^[gimsuy]*$" },
+            "target": { "type": "string", "minLength": 1 },
+            "scope": { "enum": ["file", "nearest-preceding"] },
+            "normalize": { "$ref": "#/$defs/normalize" }
+          }
+        },
+        {
+          "type": "object", "required": ["id", "type", "from", "to"], "additionalProperties": false,
+          "properties": {
+            "id": { "type": "string" }, "type": { "const": "cells" }, "from": { "type": "string" }, "to": { "type": "string" },
+            "kind": { "$ref": "#/$defs/edgeKind" }, "description": { "type": "string" },
+            "match": { "enum": ["exact", "longest-prefix"] },
+            "stripPrefix": { "type": "array", "items": { "type": "string" } },
+            "empty": { "type": "array", "items": { "type": "string" } },
+            "normalize": { "$ref": "#/$defs/normalize" }
+          }
+        },
+        {
+          "type": "object", "required": ["id", "type", "from", "to", "include", "pattern", "target"], "additionalProperties": false,
+          "properties": {
+            "id": { "type": "string" }, "type": { "const": "import" }, "from": { "type": "string" }, "to": { "type": "string" },
+            "kind": { "$ref": "#/$defs/edgeKind" }, "description": { "type": "string" },
+            "include": { "$ref": "#/$defs/globs" }, "exclude": { "type": "array", "items": { "type": "string" } },
+            "pattern": { "type": "string", "minLength": 1 }, "flags": { "type": "string", "pattern": "^[gimsuy]*$" },
+            "target": { "type": "string", "minLength": 1 },
+            "extensions": { "type": "array", "items": { "type": "string" } },
+            "indexFiles": { "type": "array", "items": { "type": "string" } },
+            "dotted": { "type": "boolean" },
+            "rootPrefixes": { "type": "array", "items": { "type": "string" } },
+            "normalize": { "$ref": "#/$defs/normalize" }
+          }
+        }
+      ]
+    },
+    "edgeKind": { "enum": ["restates", "calls", "implements", "documents", "tests", "depends", "configures", "contains"] }
+  }
+}

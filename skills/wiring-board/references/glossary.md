@@ -1,0 +1,23 @@
+# Glossary
+
+- **anchor**: `repo-relative/path:line` or `path:start-end`. Read, never guessed.
+- **board**: graph + overlay; what is validated and rendered.
+- **capability surface**: what a user can do, independent of which layer they use.
+- **chain (restatement chain)**: names within two hops of a name, across layers.
+- **construction (glue)**: one side generated from the other; drift impossible.
+- **dimension**: one review lens and one worker lane.
+- **edge**: one link between two names, from one join, optionally with a call-site anchor.
+- **extractor**: rule that turns files into names (`regex`, `markdown-table`, `files`).
+- **finding**: verified statement with kind, severity, verdict, anchors and repro.
+- **glue**: what keeps a pair of layers in sync today (`none`, `names`, `hand`, `construction`).
+- **graph**: what extraction and joins produced; reproducible.
+- **hollow dot**: a name with no partner on any layer.
+- **join**: rule linking two layers (`exact`, `call-site`, `cells`, `import`, or `manual`).
+- **law**: a one-sentence invariant checked by `validate`; global or local (per element).
+- **layer**: one place the capability is restated, in one vocabulary.
+- **normalisation**: declared string folding applied before an exact match.
+- **overlay**: the human/agent layer: meta, findings, glue, spotlights, hand-verified edges.
+- **P1 / P2 / P3**: user-visible today / some users or documented-wrong / hygiene, latent or intentional.
+- **spotlight**: a P1 shown as two quoted sides.
+- **unresolved**: a call, cell or import naming something the target layer lacks.
+- **verdict**: CONFIRMED, UNCERTAIN, UNVERIFIED, INTENTIONAL, REFUTED.

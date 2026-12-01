@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "title": "<Project> wiring board",
+    "lede": "How <capability> is wired from <first layer> down to <last layer>, what keeps each pair in sync, and where the joins break.",
+    "stats": [],
+    "method": {
+      "sees": [],
+      "cannotSee": ["Handler bodies: the same name with different behaviour is invisible to a name join."],
+      "confirmation": ["Each finding was re-run by a verifier that did not find it.", "Every P1 was re-read by hand on both sides."]
+    },
+    "layerOrder": []
+  },
+  "dimensions": [
+    { "id": "chain", "label": "interface → transport join chain" },
+    { "id": "clients-vs-wire", "label": "clients vs wire" },
+    { "id": "docs-vs-code", "label": "docs vs code" }
+  ],
+  "findings": [],
+  "glue": [],
+  "spotlights": []
+}

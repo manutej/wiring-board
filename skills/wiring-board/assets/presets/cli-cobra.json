@@ -1,0 +1,9 @@
+{
+  "id": "cli-cobra",
+  "description": "Go CLI built with spf13/cobra: one name per `Use:` literal (the first word is the command).",
+  "detect": { "include": ["**/*.go"], "contains": "spf13/cobra" },
+  "layers": [
+    { "id": "cli", "label": "CLI commands", "kind": "interface", "source": "cobra Use: literals",
+      "extract": [ { "type": "regex", "include": ["**/*.go"], "exclude": ["**/*_test.go"], "pattern": "Use:\\s*\"([A-Za-z0-9][\\w:-]*)", "name": "$1" } ] }
+  ]
+}

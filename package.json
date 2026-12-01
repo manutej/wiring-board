@@ -1,0 +1,24 @@
+{
+  "name": "wiring-board",
+  "version": "1.0.0",
+  "description": "Map one capability surface across every layer that restates it (docs, CLIs, tools, wire methods, SDKs, tests, files), with dependency trees, file-system mappings, a glue matrix and verified findings. A vendor-neutral Agent Skill plus a zero-dependency CLI.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Manu Mulaveesala (CETI.AI)",
+  "keywords": ["agent-skills", "skill", "architecture", "dependency-graph", "api-drift", "systems-thinking", "copilot", "codex", "claude", "agents-md"],
+  "bin": { "wiring-board": "skills/wiring-board/scripts/wiring-board.mjs" },
+  "files": ["skills/", "tools/", "README.md", "LICENSE", "AGENTS.md"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node tools/run-tests.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "example": "cd examples/toy-notes && node ../../skills/wiring-board/scripts/wiring-board.mjs all --config wiring.config.json",
+    "check": "npm run typecheck && npm test && npm run example",
+    "pack:skill": "node tools/pack-skill.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0",
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}

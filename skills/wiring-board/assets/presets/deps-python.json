@@ -1,0 +1,15 @@
+{
+  "id": "deps-python",
+  "description": "Python file-level dependency tree: one node per module file, depends-edges for local `import x` / `from x import y` (absolute and relative).",
+  "detect": { "include": ["**/*.py"], "contains": "import " },
+  "layers": [
+    { "id": "pyfiles", "label": "Python modules", "kind": "filesystem", "source": "source files",
+      "extract": [ { "type": "files", "include": ["**/*.py"] } ] }
+  ],
+  "joins": [
+    { "id": "py-imports", "type": "import", "from": "pyfiles", "to": "pyfiles", "kind": "depends", "description": "local imports, dotted paths resolved against the repo",
+      "include": ["**/*.py"], "dotted": true,
+      "pattern": "^\\s*(?:from\\s+([.\\w]+)\\s+import\\b|import\\s+([\\w.]+))",
+      "target": "$1$2", "extensions": [".py", ""], "indexFiles": ["__init__"] }
+  ]
+}

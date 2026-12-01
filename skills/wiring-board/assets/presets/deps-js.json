@@ -1,0 +1,15 @@
+{
+  "id": "deps-js",
+  "description": "JavaScript/TypeScript file-level dependency tree: one node per source file, one depends-edge per relative import or require.",
+  "detect": { "include": ["**/*.{js,mjs,cjs,ts,tsx,jsx}"], "contains": "import |require(" },
+  "layers": [
+    { "id": "jsfiles", "label": "JS/TS modules", "kind": "filesystem", "source": "source files",
+      "extract": [ { "type": "files", "include": ["**/*.{js,mjs,cjs,ts,tsx,jsx}"], "exclude": ["**/*.d.ts", "**/dist/**", "**/build/**"] } ] }
+  ],
+  "joins": [
+    { "id": "js-imports", "type": "import", "from": "jsfiles", "to": "jsfiles", "kind": "depends", "description": "relative import/require/export-from specifiers",
+      "include": ["**/*.{js,mjs,cjs,ts,tsx,jsx}"], "exclude": ["**/*.d.ts"],
+      "pattern": "(?:\\bimport\\s[^'\"`;]*?from\\s*|\\bimport\\s*\\(\\s*|\\brequire\\s*\\(\\s*|\\bexport\\s[^'\"`;]*?from\\s*|^\\s*import\\s+)['\"]([^'\"]+)['\"]",
+      "target": "$1" }
+  ]
+}

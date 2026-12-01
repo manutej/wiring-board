@@ -1,0 +1,9 @@
+{
+  "id": "grpc-proto",
+  "description": "gRPC services: one name per `rpc Method(` in .proto files.",
+  "detect": { "include": ["**/*.proto"], "contains": "rpc " },
+  "layers": [
+    { "id": "rpc", "label": "gRPC methods", "kind": "transport", "source": "proto rpc declarations",
+      "extract": [ { "type": "regex", "include": ["**/*.proto"], "pattern": "^\\s*rpc\\s+(\\w+)\\s*\\(", "name": "$1" } ] }
+  ]
+}

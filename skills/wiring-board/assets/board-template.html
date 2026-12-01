@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="generator" content="wiring-board">
+<title>__TITLE__</title>
+<style>
+/* A schematic of one capability surface restated across layers. Every number on this page is
+   computed in the browser from the embedded board data; nothing is typed in by hand. */
+:root{--paper:#eef1f4;--ink:#1b2430;--ink-2:#4c5a6b;--line:#c7cfd8;--card:#f8fafc;--accent:#b5612a;--accent-soft:#e9d4c4;
+--ok:#2f7d4f;--warn:#a86a12;--crit:#b3261e;--mute:#6f7b8a;--ok-bg:#dcefe2;--warn-bg:#f6e8c8;--crit-bg:#f5d6d3;--mute-bg:#e4e8ed;
+--l0:#3a6ea5;--l1:#7a4fa3;--l2:#2f7d6d;--l3:#b5612a;--l4:#a23b5f;--l5:#5d7a1f;--l6:#8a6d1a;--l7:#2b6f8f;--l8:#6b4f3a;--l9:#4b5563;
+--display:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light}
+:root[data-theme="dark"]{--paper:#161b22;--ink:#e6ebf1;--ink-2:#a8b3c0;--line:#2d3743;--card:#1e252e;--accent:#d98a4f;--accent-soft:#4a3324;
+--ok:#6cc48f;--warn:#e0b45a;--crit:#f08a82;--mute:#8b97a5;--ok-bg:#1f3a2a;--warn-bg:#3d3117;--crit-bg:#42201d;--mute-bg:#273039;
+--l0:#7fb0e6;--l1:#b993e0;--l2:#6cc4b1;--l3:#e0a072;--l4:#e488a9;--l5:#a8c766;--l6:#d9bb63;--l7:#72bfe0;--l8:#c9a58a;--l9:#a3adbb;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#161b22;--ink:#e6ebf1;--ink-2:#a8b3c0;--line:#2d3743;--card:#1e252e;--accent:#d98a4f;--accent-soft:#4a3324;
+--ok:#6cc48f;--warn:#e0b45a;--crit:#f08a82;--mute:#8b97a5;--ok-bg:#1f3a2a;--warn-bg:#3d3117;--crit-bg:#42201d;--mute-bg:#273039;
+--l0:#7fb0e6;--l1:#b993e0;--l2:#6cc4b1;--l3:#e0a072;--l4:#e488a9;--l5:#a8c766;--l6:#d9bb63;--l7:#72bfe0;--l8:#c9a58a;--l9:#a3adbb;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--paper);color:var(--ink);font:14px/1.45 var(--body);padding:24px clamp(14px,4vw,48px) 64px;max-width:1440px}
+h1,h2,h3,h4{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,4vw,38px);font-weight:750;letter-spacing:-.01em}
+h2{font-size:21px;font-weight:700;margin:40px 0 10px;padding-top:12px;border-top:2px solid var(--accent)}
+h3{font-size:13px;font-weight:650;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em}
+p{max-width:72ch;margin:0 0 10px}
+code,.mono{font-family:var(--mono);font-size:12.5px}
+.lede{color:var(--ink-2);font-size:16px}.small{font-size:13px;color:var(--ink-2)}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.btn{font:inherit;font-size:13px;padding:5px 11px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:4px;cursor:pointer}
+.btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+button:focus-visible,input:focus-visible,summary:focus-visible,.dot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.strip{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.stat{background:var(--card);border:1px solid var(--line);padding:10px 14px;min-width:150px;flex:1 1 150px}
+.stat b{display:block;font-family:var(--display);font-size:26px;font-weight:750;font-variant-numeric:tabular-nums}
+.stat span{color:var(--ink-2);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink-2);margin-top:10px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+/* map */
+.maptools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 10px;position:relative}
+#q{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:4px;min-width:260px;flex:0 1 420px}
+#qhits{position:absolute;top:40px;left:0;z-index:5;background:var(--card);border:1px solid var(--line);list-style:none;margin:0;padding:4px;min-width:320px;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+#qhits button{display:block;width:100%;text-align:left;font:inherit;font-size:13px;padding:5px 8px;border:0;background:none;color:var(--ink);cursor:pointer;border-radius:3px}
+#qhits button:hover,#qhits button:focus-visible{background:var(--accent-soft)}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+.mapsvg{background:var(--card);border:1px solid var(--line);padding:8px;overflow-x:auto}
+#map{display:block;width:100%;height:auto;min-width:640px;color:var(--ink);font-family:var(--body)}
+.dot{cursor:pointer;transition:opacity .15s}.dot.focus{stroke:var(--accent);stroke-width:3}.dot.dim{opacity:.18}.dot.lit{stroke:var(--accent);stroke-width:2.5}
+.panel{background:var(--card);border:1px solid var(--line);padding:12px 14px;position:sticky;top:8px;max-height:88vh;overflow:auto;min-width:0;font-size:13.5px}
+.panel h3{color:var(--ink);text-transform:none;letter-spacing:0;font-size:16px;margin-bottom:4px;word-break:break-word}
+.panel .lay{font-family:var(--display);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+.anc{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);word-break:break-all;margin:4px 0 10px}
+.panel h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);margin:12px 0 4px}
+.panel ul{margin:0;padding-left:16px}.panel li{margin-bottom:5px;word-break:break-word}
+.k{font-family:var(--mono);font-size:12px}.warn{color:var(--warn)}.crit{color:var(--crit)}.ok{color:var(--ok)}
+.linkish{font:inherit;font-size:inherit;background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline dotted;text-align:left}
+.idlink{font-family:var(--mono);font-size:12px;color:var(--accent);background:none;border:0;padding:0 2px;cursor:pointer;text-decoration:underline dotted}
+/* tree */
+.treewrap{background:var(--card);border:1px solid var(--line);padding:10px 12px;max-height:560px;overflow:auto}
+.tree,.tree ul{list-style:none;margin:0;padding-left:16px}.tree{padding-left:0}
+.tree summary{cursor:pointer;padding:2px 0}.tree summary::marker{color:var(--accent)}
+.tree .dir{font-weight:600}.tree .file{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0}
+.tree .file button{font-family:var(--mono);font-size:12.5px}
+.tree .file.on{background:var(--accent-soft)}
+.pip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:0 6px;border-radius:999px;border:1px solid var(--line);font-family:var(--mono);color:var(--ink)}
+.pip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pip.sev-P1{border-color:var(--crit);color:var(--crit)}.pip.sev-P2{border-color:var(--warn);color:var(--warn)}
+/* bars */
+.flow{display:grid;grid-template-columns:220px 1fr 64px;gap:6px 12px;align-items:center;margin-top:12px;background:var(--card);border:1px solid var(--line);padding:12px}
+.flow .lab b{display:block;font-family:var(--display);font-weight:700;font-size:14px}.flow .lab{font-size:12.5px;color:var(--ink-2);min-width:0}
+.flow .bar{height:16px;border-radius:2px}.flow .n{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.flow .gap{grid-column:2/-1;font-size:12px;color:var(--ink-2);margin:-2px 0 6px}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--crit);padding:12px 14px;min-width:0}
+.card h3{color:var(--ink);text-transform:none;letter-spacing:0;font-size:16px}
+.sides{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.side{border:1px solid var(--line);padding:8px 10px;min-width:0}.side h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);margin:0 0 6px}
+.side pre{margin:0 0 6px;font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;word-break:break-all;line-height:1.5}
+.side .path{color:var(--ink-2)}mark{background:var(--crit-bg);color:var(--crit);padding:0 3px;border-radius:2px;font-weight:600}
+/* tables */
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--card)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.pill.none{background:var(--crit-bg);color:var(--crit);border-color:var(--crit)}.pill.names,.pill.hand{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}.pill.construction{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+/* heat */
+.heat{display:grid;grid-template-columns:minmax(160px,240px) repeat(3,1fr) 70px;gap:4px;margin-top:10px;font-size:13px}
+.heat .h{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);padding:4px 6px}.heat .d{padding:6px;min-width:0}
+.heat .c{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;border:1px solid var(--line);border-radius:3px;cursor:pointer;background:var(--card);color:var(--ink);min-height:32px}
+/* findings */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px;align-items:center}
+.filters .live{font-family:var(--mono);font-size:13px;color:var(--ink-2);margin-left:auto}
+#fq{font:inherit;font-size:13px;padding:5px 9px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:4px;min-width:200px}
+.f{display:grid;grid-template-columns:6px 1fr;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
+.f .bar{background:var(--mute)}.f.P1 .bar{background:var(--crit)}.f.P2 .bar{background:var(--warn)}
+.f .t{font-weight:600}.f .m{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.f .a{font-family:var(--mono);font-size:12px;color:var(--ink-2);word-break:break-all}
+.f.hit{background:var(--accent-soft)}
+.chip{display:inline-flex;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--line);background:var(--mute-bg);color:var(--ink);border-radius:3px}
+.chip.ok{background:var(--ok-bg);border-color:var(--ok)}.chip.warn{background:var(--warn-bg);border-color:var(--warn)}.chip.crit{background:var(--crit-bg);border-color:var(--crit)}
+.f pre{margin:6px 0 0;padding:6px 8px;background:var(--mute-bg);font-family:var(--mono);font-size:12px;white-space:pre-wrap;word-break:break-all;border-radius:3px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:10px}
+.box{background:var(--card);border:1px solid var(--line);padding:12px 14px;min-width:0}.box ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}.box li{margin-bottom:4px}
+.empty{background:var(--card);border:1px dashed var(--line);padding:12px 14px;color:var(--ink-2);font-size:13.5px}
+footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
+@media (max-width:900px){.mapwrap{grid-template-columns:1fr}.panel{position:static;max-height:none}.flow{grid-template-columns:1fr}.flow .gap{grid-column:1}.flow .n{text-align:left}.heat{grid-template-columns:1fr repeat(3,52px) 52px}}
+@media (prefers-reduced-motion:reduce){.dot{transition:none}}
+@media print{.maptools,.filters,#theme{display:none}.panel{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<script id="board-data" type="application/json">__BOARD_JSON__</script>
+<header class="top">
+  <div>
+    <h1 id="title"></h1>
+    <p class="lede" id="lede"></p>
+    <p class="small" id="subject"></p>
+  </div>
+  <button class="btn" id="theme" type="button" aria-label="Colour theme">theme: auto</button>
+</header>
+<div class="strip" id="stats"></div>
+
+<h2 id="s-map">1. The wiring map</h2>
+<p class="small" id="headline"></p>
+<div class="maptools">
+  <input id="q" type="search" placeholder="Find a name on any layer" aria-label="Find a name on any layer" autocomplete="off">
+  <ul id="qhits" hidden></ul>
+  <span class="small">Click a dot to see everything it is restated in. Esc clears. Hollow dot: no partner on any other layer. Red or amber ring: named in a P1 or P2 finding. Lines are drawn only for the selection.</span>
+</div>
+<div class="mapwrap">
+  <div class="mapsvg"><svg id="map" role="img"></svg></div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<div class="legend" id="legend"></div>
+
+<h2 id="s-tree">2. Where each name lives in the file system</h2>
+<p class="small" id="treehead"></p>
+<div class="treewrap"><ul class="tree" id="tree"></ul></div>
+
+<section id="s-spot"></section>
+
+<h2 id="s-flow">4. How many names each layer carries</h2>
+<p class="small">One bar per layer on the same scale. Layers use different vocabularies, so this is not a funnel: the notes say what each join could not match.</p>
+<div class="flow" id="flow"></div>
+
+<h2 id="s-glue">5. Where glue exists and where it does not</h2>
+<p class="small">One row per pair of surfaces. "Checked by" is what keeps the pair in sync today. Click an id to filter the findings.</p>
+<div id="gluewrap"></div>
+
+<h2 id="s-heat">6. Findings by dimension and severity</h2>
+<div id="heatwrap"></div>
+
+<h2 id="s-find">7. Findings</h2>
+<p class="small">Verdicts: <b>confirmed</b>, a second agent re-ran the repro and agreed; <b>uncertain</b>, the check could not be afforded; <b>unverified</b>, raised and not re-checked; <b>intentional</b>, the repository documents the asymmetry.</p>
+<div class="filters" id="filters"></div>
+<div id="findings"></div>
+
+<h2 id="s-sure">8. Can we be sure?</h2>
+<div class="cols" id="method"></div>
+<footer id="foot"></footer>
+
+<script>
+(function () {
+  "use strict";
+  var B = JSON.parse(document.getElementById("board-data").textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var scrollTo = function (el) { if (el && el.scrollIntoView) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
+  var fmt = function (n) { return Number(n).toLocaleString("en-US"); };
+  var meta = B.meta || { title: B.title || "Wiring board" };
+  var FINDINGS = B.findings || [], GLUE = B.glue || [], DIMS = B.dimensions || [];
+  var FBY = new Map(FINDINGS.map(function (f) { return [f.id, f]; }));
+  var SEV = { P1: 0, P2: 1, P3: 2 };
+
+  // ---------- theme ----------
+  var root = document.documentElement;
+  if (meta.theme && meta.theme.accent) root.style.setProperty("--accent", meta.theme.accent);
+  var themes = ["auto", "light", "dark"], ti = 0;
+  try { var saved = localStorage.getItem("wiring-board-theme"); if (saved) ti = Math.max(0, themes.indexOf(saved)); } catch (e) {}
+  var applyTheme = function () { var t = themes[ti]; if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t); $("theme").textContent = "theme: " + t; };
+  $("theme").addEventListener("click", function () { ti = (ti + 1) % 3; applyTheme(); try { localStorage.setItem("wiring-board-theme", themes[ti]); } catch (e) {} });
+  applyTheme();
+
+  // ---------- layers, nodes, adjacency (all derived here) ----------
+  var order = (meta.layerOrder && meta.layerOrder.length ? meta.layerOrder : B.layers.map(function (l) { return l.id; }));
+  var LAYERS = order.map(function (id) { return B.layers.find(function (l) { return l.id === id; }); }).filter(Boolean);
+  B.layers.forEach(function (l) { if (LAYERS.indexOf(l) < 0) LAYERS.push(l); });
+  var LBY = new Map(LAYERS.map(function (l, i) { return [l.id, { layer: l, i: i, color: l.color || "var(--l" + (i % 10) + ")" }]; }));
+  var N = new Map(B.nodes.map(function (n) { return [n.id, n]; }));
+  var adj = new Map(B.nodes.map(function (n) { return [n.id, []]; }));
+  B.edges.forEach(function (e) {
+    if (!N.has(e.from) || !N.has(e.to)) return;
+    adj.get(e.from).push({ to: e.to, e: e, dir: "out" });
+    adj.get(e.to).push({ to: e.from, e: e, dir: "in" });
+  });
+  var byLayer = {}; LAYERS.forEach(function (l) { byLayer[l.id] = []; });
+  B.nodes.forEach(function (n) { (byLayer[n.layer] = byLayer[n.layer] || []).push(n); });
+  var deg = function (n) { return adj.get(n.id).length; };
+  var worst = function (n) { var w = "P9"; (n.findings || []).forEach(function (id) { var f = FBY.get(id); if (f && f.severity < w) w = f.severity; }); return w; };
+  var crossLayer = function (n) { return adj.get(n.id).some(function (x) { var m = N.get(x.to); return m && m.layer !== n.layer; }); };
+  var fileOf = function (a) { return String(a).replace(/:\d+(-\d+)?$/, ""); };
+
+  // ---------- header ----------
+  document.title = meta.title;
+  $("title").textContent = meta.title;
+  $("lede").textContent = meta.lede || "How one capability surface is restated across " + LAYERS.length + " layers, what joins each pair, and where the joins break. Every count on this page is computed from the embedded data.";
+  var subj = meta.subject || B.subject || {};
+  $("subject").innerHTML = (subj.repo || subj.name ? "Subject: <span class=\"mono\">" + esc(subj.repo || subj.name) + "</span>" : "") + (subj.commit ? " at <span class=\"mono\">" + esc(subj.commit) + "</span>" : "") + (B.generatedAt ? " · extracted " + esc(String(B.generatedAt).slice(0, 10)) : "");
+
+  var isolated = B.nodes.filter(function (n) { return deg(n) === 0; }).length;
+  var confirmed = FINDINGS.filter(function (f) { return f.verdict === "CONFIRMED"; }).length;
+  var p1 = FINDINGS.filter(function (f) { return f.severity === "P1"; }).length;
+  var stats = [
+    [fmt(B.nodes.length), "names across " + LAYERS.length + " layers"],
+    [fmt(B.edges.length), "joins with an anchor or an exact match behind them"],
+    [fmt(isolated), "names with no partner on any layer"],
+    [fmt((B.unresolved || []).length), "call sites, cells or imports that resolve to nothing"],
+    [fmt(FINDINGS.length), "findings" + (confirmed ? ", " + confirmed + " confirmed by a second agent" : "")],
+    [fmt(p1), "P1 breaks"]
+  ].concat((meta.stats || []).map(function (s) { return [s.value, s.label]; }));
+  $("stats").innerHTML = stats.map(function (s) { return "<div class=\"stat\"><b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; }).join("");
+
+  // ---------- map layout ----------
+  var maxPer = Math.max.apply(null, LAYERS.map(function (l) { return (byLayer[l.id] || []).length; }).concat([1]));
+  // bigger dots for small boards, denser for large ones
+  var W = 1000, P = maxPer <= 40 ? 24 : maxPer <= 160 ? 17 : 13, R = P <= 13 ? 4.5 : P * 0.33, y = 6, boxes = {};
+  LAYERS.forEach(function (l) {
+    var ns = byLayer[l.id] || [];
+    var perRow = Math.max(1, Math.floor((W - 24) / P));
+    var rows = Math.max(1, Math.ceil(ns.length / perRow));
+    var h = 30 + rows * P + 8;
+    boxes[l.id] = { x: 6, y: y, w: W - 12, h: h, perRow: perRow };
+    ns.forEach(function (n, i) { n.cx = 6 + 12 + (i % perRow) * P + R; n.cy = y + 30 + Math.floor(i / perRow) * P + R; });
+    y += h + 10;
+  });
+  var svg = $("map"), SVGNS = "http://www.w3.org/2000/svg";
+  svg.setAttribute("viewBox", "0 0 " + W + " " + y);
+  svg.setAttribute("aria-label", LAYERS.length + " boxes of dots, one per layer, " + B.nodes.length + " names in all. Selecting a dot draws its joins to the other layers.");
+  var html = "", labels = "";
+  LAYERS.forEach(function (l) {
+    var b = boxes[l.id], ns = byLayer[l.id] || [], iso = ns.filter(function (n) { return deg(n) === 0; }).length, hot = ns.filter(function (n) { return worst(n) <= "P2"; }).length;
+    html += "<rect x=\"" + b.x + "\" y=\"" + b.y + "\" width=\"" + b.w + "\" height=\"" + b.h + "\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\".35\"" + (l.kind === "doc" ? " stroke-dasharray=\"5 3\"" : "") + "/>";
+    labels += "<text x=\"" + (b.x + 10) + "\" y=\"" + (b.y + 18) + "\" font-size=\"12.5\" font-weight=\"700\" fill=\"currentColor\" stroke=\"var(--card)\" stroke-width=\"4\" paint-order=\"stroke\">" + esc(l.label) + " · " + ns.length + "</text>";
+    labels += "<text x=\"" + (b.x + b.w - 8) + "\" y=\"" + (b.y + 18) + "\" font-size=\"11\" text-anchor=\"end\" stroke=\"var(--card)\" stroke-width=\"4\" paint-order=\"stroke\" fill=\"currentColor\" fill-opacity=\".65\">" + (iso ? iso + " with no partner" : "") + (iso && hot ? " · " : "") + (hot ? hot + " in P1/P2" : "") + "</text>";
+  });
+  html += "<g id=\"links\"></g>" + labels + "<g id=\"dots\"></g>";
+  svg.innerHTML = html;
+  var dotsG = $("dots"), DOT = new Map();
+  B.nodes.forEach(function (n) {
+    if (n.cx == null) return;
+    var w = worst(n), ring = w === "P1" ? "var(--crit)" : w === "P2" ? "var(--warn)" : null, col = LBY.get(n.layer).color;
+    var c = document.createElementNS(SVGNS, "circle");
+    c.setAttribute("class", "dot"); c.setAttribute("cx", n.cx); c.setAttribute("cy", n.cy); c.setAttribute("r", R);
+    c.setAttribute("fill", deg(n) ? col : "var(--card)"); c.setAttribute("stroke", ring || col); c.setAttribute("stroke-width", ring ? 2 : 1);
+    c.setAttribute("tabindex", "0"); c.setAttribute("role", "button"); c.setAttribute("aria-label", n.name + " (" + LBY.get(n.layer).layer.label + ")");
+    var t = document.createElementNS(SVGNS, "title"); t.textContent = n.name; c.appendChild(t);
+    c.__id = n.id; DOT.set(n.id, c); dotsG.appendChild(c);
+  });
+  $("legend").innerHTML = LAYERS.map(function (l) { return "<span><i class=\"sw\" style=\"background:" + LBY.get(l.id).color + "\"></i>" + esc(l.label) + "</span>"; }).join("") +
+    "<span><i class=\"sw\" style=\"background:var(--crit)\"></i>P1 ring</span><span><i class=\"sw\" style=\"background:var(--warn)\"></i>P2 ring</span>";
+
+  // headline, computed
+  var multi = B.nodes.filter(crossLayer).length;
+  $("headline").innerHTML = "<b>One surface, restated " + LAYERS.length + " ways:</b> " + LAYERS.map(function (l) { return (byLayer[l.id] || []).length + " " + esc(l.label.toLowerCase()); }).join(", ") +
+    ". " + multi + " of " + B.nodes.length + " names have a partner on another layer; " + isolated + " have no partner anywhere. Every line drawn is an exact match after the normalisation each join declares, or a call site with a file and line behind it.";
+
+  // ---------- selection ----------
+  var panel = $("panel"), links = $("links");
+  var pathBetween = function (a, b) { var my = (a.cy + b.cy) / 2; if (Math.abs(a.cy - b.cy) < 2) my = a.cy - 24; return "M" + a.cx + " " + a.cy + " C " + a.cx + " " + my + ", " + b.cx + " " + my + ", " + b.cx + " " + b.cy; };
+  var clearMarks = function () { DOT.forEach(function (d) { d.classList.remove("focus", "dim", "lit"); }); };
+  var findingLi = function (id) { var f = FBY.get(id); return f ? "<li><button class=\"idlink\" data-ids=\"" + esc(id) + "\">" + esc(id) + "</button> <span class=\"" + (f.severity === "P1" ? "crit" : f.severity === "P2" ? "warn" : "") + "\">" + f.severity + "</span> " + esc(f.title) + "</li>" : ""; };
+  function select(id) {
+    clearMarks(); links.innerHTML = ""; markFile(null);
+    var n = N.get(id);
+    if (!n) { panel.innerHTML = overview(); return; }
+    var dot = DOT.get(id); if (dot) dot.classList.add("focus");
+    var set = new Map();
+    adj.get(id).forEach(function (x) { if (!set.has(x.to)) set.set(x.to, { d: 1, x: x }); });
+    adj.get(id).forEach(function (x) { adj.get(x.to).forEach(function (y2) { if (y2.to !== id && !set.has(y2.to)) set.set(y2.to, { d: 2, x: y2, via: x.to }); }); });
+    var lh = "";
+    set.forEach(function (v, to) { var m = N.get(to), from = v.d === 1 ? n : N.get(v.via); if (m && from && m.cx != null && from.cx != null) lh += "<path d=\"" + pathBetween(from, m) + "\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"" + (v.d === 1 ? 2 : 1) + "\" stroke-opacity=\"" + (v.d === 1 ? .9 : .45) + "\"/>"; });
+    links.innerHTML = lh;
+    var L = LBY.get(n.layer).layer;
+    var ph = "<div class=\"lay\">" + esc(L.label) + "</div><h3>" + esc(n.name) + "</h3><div class=\"anc\">" + esc(n.anchor) + (n.alsoAt && n.alsoAt.length ? " (+" + n.alsoAt.length + " more: " + n.alsoAt.slice(0, 4).map(esc).join(", ") + (n.alsoAt.length > 4 ? ", …" : "") + ")" : "") + "</div>";
+    if (n.detail) ph += "<div class=\"small\">" + esc(n.detail) + "</div>";
+    var attrs = n.attrs || {}, cells = Object.keys(attrs).filter(function (k) { return k.indexOf("cell:") === 0; });
+    if (cells.length) ph += "<h4>the row's cells</h4><ul>" + cells.map(function (k) { return "<li><span class=\"k\">" + esc(k.slice(5)) + "</span>: " + esc(attrs[k] || "—") + "</li>"; }).join("") + "</ul>";
+    var other = Object.keys(attrs).filter(function (k) { return k.indexOf("cell:") !== 0; });
+    if (other.length) ph += "<h4>attributes</h4><ul>" + other.map(function (k) { return "<li><span class=\"k\">" + esc(k) + "</span>: " + esc(attrs[k]) + "</li>"; }).join("") + "</ul>";
+    var notes = [];
+    var un = (B.unresolved || []).filter(function (u) { return u.anchor === n.anchor; });
+    un.forEach(function (u) { notes.push("<span class=\"warn\">" + esc(u.reason) + ": <span class=\"k\">" + esc(u.target) + "</span></span>"); });
+    if (!deg(n)) notes.push("<span class=\"warn\">no partner on any layer</span>");
+    if (notes.length) ph += "<h4>what the joins say</h4><ul>" + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+    var groups = {};
+    set.forEach(function (v, to) { var m = N.get(to); if (m) (groups[m.layer] = groups[m.layer] || []).push({ m: m, v: v }); });
+    ph += "<h4>restated in</h4>";
+    var any = LAYERS.some(function (l) { return groups[l.id]; });
+    ph += any ? LAYERS.filter(function (l) { return groups[l.id]; }).map(function (l) {
+      return "<div class=\"small\" style=\"margin-top:6px\"><b>" + esc(l.label) + "</b></div><ul>" + groups[l.id].sort(function (a, b) { return a.v.d - b.v.d; }).map(function (g) {
+        var arrow = g.v.x.dir === "out" ? "→" : "←";
+        return "<li>" + (g.v.d === 1 ? arrow + " " : "") + "<button class=\"linkish\" data-sel=\"" + esc(g.m.id) + "\">" + esc(g.m.name) + "</button> <span class=\"small\">" + esc(g.v.x.e.kind) + (g.v.d === 2 ? ", through " + esc(N.get(g.v.via).name) : "") + "</span><div class=\"anc\" style=\"margin:0\">" + esc(g.v.d === 1 && g.v.x.e.anchor ? g.v.x.e.anchor : g.m.anchor) + "</div></li>";
+      }).join("") + "</ul>";
+    }).join("") : "<div class=\"small\">nothing: this name has no partner on any layer</div>";
+    if (n.findings && n.findings.length) ph += "<h4>findings that name it</h4><ul>" + n.findings.map(findingLi).join("") + "</ul>";
+    panel.innerHTML = ph;
+  }
+  function overview() {
+    var top = B.nodes.filter(function (n) { return worst(n) <= "P2"; }).sort(function (a, b) { return worst(a).localeCompare(worst(b)) || a.name.localeCompare(b.name); }).slice(0, 14);
+    var lonely = LAYERS.map(function (l) { var ns = byLayer[l.id] || []; return { l: l, k: ns.filter(function (n) { return !deg(n); }).length, n: ns.length }; }).filter(function (x) { return x.k; });
+    return "<div class=\"lay\">overview · nothing selected</div><h3>Where to look first</h3>" +
+      (top.length ? "<div class=\"small\">Names a P1 or P2 finding mentions.</div><ul>" + top.map(function (n) { return "<li><button class=\"linkish\" data-sel=\"" + esc(n.id) + "\">" + esc(n.name) + "</button> <span class=\"small\">" + esc(LBY.get(n.layer).layer.label) + "</span> <span class=\"" + (worst(n) === "P1" ? "crit" : "warn") + "\">" + worst(n) + "</span></li>"; }).join("") + "</ul>" : "<div class=\"small\">No P1 or P2 finding names a node yet.</div>") +
+      (lonely.length ? "<h4>names with no partner, per layer</h4><ul>" + lonely.map(function (x) { return "<li>" + esc(x.l.label) + ": " + x.k + " of " + x.n + "</li>"; }).join("") + "</ul>" : "") +
+      "<h4>what the dots mean</h4><ul><li>filled: at least one partner on another layer or within the layer</li><li>hollow: no partner anywhere</li><li>red or amber ring: named in a P1 or P2 finding</li><li>dashed box: documentation, which restates the others</li></ul>";
+  }
+  svg.addEventListener("click", function (e) { var d = e.target.closest ? e.target.closest(".dot") : null; if (d) select(d.__id); });
+  svg.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("dot")) { e.preventDefault(); select(e.target.__id); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { select(null); hideHits(); } });
+  panel.addEventListener("click", function (e) { var b = e.target.closest("[data-sel]"); if (b) { select(b.getAttribute("data-sel")); var d = DOT.get(b.getAttribute("data-sel")); if (d && d.scrollIntoView) d.scrollIntoView({ block: "nearest" }); } });
+
+  // search
+  var q = $("q"), qhits = $("qhits");
+  var hideHits = function () { qhits.hidden = true; qhits.innerHTML = ""; };
+  q.addEventListener("input", function () {
+    var t = q.value.trim().toLowerCase(); if (!t) return hideHits();
+    var hits = B.nodes.filter(function (n) { return n.name.toLowerCase().indexOf(t) >= 0; }).sort(function (a, b) { return (a.name.toLowerCase() === t ? -1 : 0) - (b.name.toLowerCase() === t ? -1 : 0) || a.name.length - b.name.length; }).slice(0, 10);
+    qhits.innerHTML = hits.length ? hits.map(function (n) { return "<li><button data-hit=\"" + esc(n.id) + "\">" + esc(n.name) + " <span class=\"small\">· " + esc(LBY.get(n.layer).layer.label) + "</span></button></li>"; }).join("") : "<li class=\"small\" style=\"padding:6px 8px\">no match</li>";
+    qhits.hidden = false;
+  });
+  q.addEventListener("keydown", function (e) { if (e.key === "Enter") { var b = qhits.querySelector("[data-hit]"); if (b) { select(b.getAttribute("data-hit")); hideHits(); } } if (e.key === "ArrowDown") { var f = qhits.querySelector("button"); if (f) { e.preventDefault(); f.focus(); } } });
+  qhits.addEventListener("click", function (e) { var b = e.target.closest("[data-hit]"); if (b) { select(b.getAttribute("data-hit")); hideHits(); } });
+
+  // ---------- file-system tree ----------
+  var FILES = new Map();
+  B.nodes.forEach(function (n) { [n.anchor].concat(n.alsoAt || []).forEach(function (a) { var f = fileOf(a); if (!FILES.has(f)) FILES.set(f, new Set()); FILES.get(f).add(n.id); }); });
+  var UNF = new Map(); (B.unresolved || []).forEach(function (u) { var f = fileOf(u.anchor); UNF.set(f, (UNF.get(f) || 0) + 1); });
+  var depOut = new Map(), depIn = new Map();
+  B.edges.forEach(function (e) { if (e.kind !== "depends") return; var a = N.get(e.from), b = N.get(e.to); if (!a || !b) return; var fa = fileOf(a.anchor), fb = fileOf(b.anchor); depOut.set(fa, (depOut.get(fa) || 0) + 1); depIn.set(fb, (depIn.get(fb) || 0) + 1); });
+  var tree = { dirs: {}, files: [] };
+  Array.from(FILES.keys()).sort().forEach(function (f) { var parts = f.split("/"), cur = tree; for (var i = 0; i < parts.length - 1; i++) { cur = cur.dirs[parts[i]] = cur.dirs[parts[i]] || { dirs: {}, files: [] }; } cur.files.push(f); });
+  var countIn = function (t) { var c = t.files.length; Object.keys(t.dirs).forEach(function (k) { c += countIn(t.dirs[k]); }); return c; };
+  var fileRow = function (f) {
+    var ids = Array.from(FILES.get(f)), per = {}, w = "P9";
+    ids.forEach(function (id) { var n = N.get(id); per[n.layer] = (per[n.layer] || 0) + 1; var s = worst(n); if (s < w) w = s; });
+    var pips = LAYERS.filter(function (l) { return per[l.id]; }).map(function (l) { return "<span class=\"pip\" title=\"" + esc(l.label) + "\"><i style=\"background:" + LBY.get(l.id).color + "\"></i>" + per[l.id] + "</span>"; }).join("");
+    var extra = (w <= "P2" ? "<span class=\"pip sev-" + w + "\">" + w + "</span>" : "") + (UNF.get(f) ? "<span class=\"pip sev-P2\" title=\"unresolved call sites, cells or imports\">" + UNF.get(f) + " unresolved</span>" : "") +
+      (depOut.get(f) || depIn.get(f) ? "<span class=\"small\">imports " + (depOut.get(f) || 0) + " · imported by " + (depIn.get(f) || 0) + "</span>" : "");
+    var base = f.split("/").pop();
+    return "<li class=\"file\" data-file=\"" + esc(f) + "\"><button class=\"linkish\" data-file=\"" + esc(f) + "\">" + esc(base) + "</button>" + pips + extra + "</li>";
+  };
+  var renderTree = function (t, depth) {
+    var out = "";
+    Object.keys(t.dirs).sort().forEach(function (d) { var sub = t.dirs[d], n = countIn(sub); out += "<li><details" + (depth < 1 || FILES.size < 40 ? " open" : "") + "><summary><span class=\"dir\">" + esc(d) + "/</span> <span class=\"small\">" + n + " file" + (n === 1 ? "" : "s") + "</span></summary><ul>" + renderTree(sub, depth + 1) + "</ul></details></li>"; });
+    t.files.forEach(function (f) { out += fileRow(f); });
+    return out;
+  };
+  $("tree").innerHTML = renderTree(tree, 0);
+  var dirs = new Set(Array.from(FILES.keys()).map(function (f) { return f.split("/").slice(0, -1).join("/"); }));
+  $("treehead").textContent = FILES.size + " files in " + dirs.size + " directories hold the " + B.nodes.length + " names. Each pill counts the names a file contributes to one layer; click a file to light its names on the map." + (depOut.size ? " Dependency counts come from the import joins." : "");
+  var fileOn = null;
+  function markFile(f) {
+    document.querySelectorAll(".tree .file.on").forEach(function (li) { li.classList.remove("on"); });
+    fileOn = f; if (!f) return;
+    var li = document.querySelector(".tree .file[data-file=\"" + (window.CSS && CSS.escape ? CSS.escape(f) : f.replace(/["\\]/g, "\\$&")) + "\"]"); if (li) li.classList.add("on");
+  }
+  function focusFile(f) {
+    select(null); markFile(f);
+    var ids = FILES.get(f) || new Set();
+    DOT.forEach(function (d, id) { d.classList.toggle("dim", !ids.has(id)); d.classList.toggle("lit", ids.has(id)); });
+    var groups = {}; ids.forEach(function (id) { var n = N.get(id); (groups[n.layer] = groups[n.layer] || []).push(n); });
+    var un = (B.unresolved || []).filter(function (u) { return fileOf(u.anchor) === f; });
+    panel.innerHTML = "<div class=\"lay\">file</div><h3>" + esc(f.split("/").pop()) + "</h3><div class=\"anc\">" + esc(f) + "</div>" +
+      LAYERS.filter(function (l) { return groups[l.id]; }).map(function (l) { return "<h4>" + esc(l.label) + " · " + groups[l.id].length + "</h4><ul>" + groups[l.id].map(function (n) { return "<li><button class=\"linkish\" data-sel=\"" + esc(n.id) + "\">" + esc(n.name) + "</button> <span class=\"anc\" style=\"display:inline\">" + esc(n.anchor.replace(f, "")) + "</span></li>"; }).join("") + "</ul>"; }).join("") +
+      (un.length ? "<h4>unresolved in this file</h4><ul>" + un.map(function (u) { return "<li class=\"warn\"><span class=\"k\">" + esc(u.anchor.replace(f, "")) + "</span> " + esc(u.target) + ": " + esc(u.reason) + "</li>"; }).join("") + "</ul>" : "");
+    scrollTo($("s-map"));
+  }
+  $("tree").addEventListener("click", function (e) { var b = e.target.closest("button[data-file]"); if (b) focusFile(b.getAttribute("data-file")); });
+
+  // ---------- spotlights ----------
+  var spots = (B.spotlights || []).map(function (id) { return FBY.get(id); }).filter(function (f) { return f && f.evidence; });
+  var mark = function (quote, terms) {
+    var s = String(quote); if (!terms || !terms.length) return esc(s);
+    var re = new RegExp("(" + terms.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")", "g");
+    return s.split(re).map(function (part, i) { return i % 2 ? "<mark>" + esc(part) + "</mark>" : esc(part); }).join("");
+  };
+  var side = function (s) { return "<div class=\"side\"><h4>" + esc(s.label) + "</h4>" + s.items.map(function (it) { return "<pre><span class=\"path\">" + esc(it.anchor) + "</span>\n" + mark(it.quote, it.highlight) + "</pre>"; }).join("") + "</div>"; };
+  $("s-spot").innerHTML = spots.length ? "<h2>3. The breaks a user hits today</h2><p class=\"small\">Each card puts what one side sends next to what the other side reads, quoted verbatim with file and line.</p><div class=\"cards\">" +
+    spots.map(function (f) { return "<div class=\"card\"><h3>" + esc(f.id) + " · " + esc(f.title) + "</h3><div class=\"sides\">" + side(f.evidence.left) + side(f.evidence.right) + "</div><p class=\"small\" style=\"margin-top:8px\">" + esc(f.evidence.verdict || "") + " <button class=\"idlink\" data-ids=\"" + esc(f.id) + "\">" + esc(f.id) + " ↓</button></p></div>"; }).join("") + "</div>"
+    : "<h2>3. The breaks a user hits today</h2><div class=\"empty\">No P1 finding with send/read evidence yet. When the findings protocol confirms a break, its two sides appear here.</div>";
+
+  // ---------- flow bars ----------
+  var maxN = Math.max.apply(null, LAYERS.map(function (l) { return (byLayer[l.id] || []).length; }).concat([1]));
+  var label = function (id) { var x = LBY.get(id); return x ? x.layer.label : id; };
+  $("flow").innerHTML = LAYERS.map(function (l) {
+    var ns = byLayer[l.id] || [], v = ns.length;
+    var gaps = (B.joins || []).filter(function (j) { return j.from === l.id && j.type !== "manual"; }).map(function (j) {
+      var linked = new Set(B.edges.filter(function (e) { return e.join === j.id; }).map(function (e) { return e.from; }));
+      var miss = ns.filter(function (n) { return !linked.has(n.id); }).length;
+      return "↳ " + esc(j.id) + " to " + esc(label(j.to)) + ": " + (v - miss) + " of " + v + " matched" + (j.stats.unresolved ? ", " + j.stats.unresolved + " unresolved" : "") + (j.stats.external ? ", " + j.stats.external + " external" : "") + (j.description ? " (" + esc(j.description) + ")" : "");
+    });
+    return "<div class=\"lab\"><b>" + esc(l.label) + "</b>" + esc(l.source || l.kind || "") + "</div><div class=\"bar\" style=\"width:" + (v / maxN * 100).toFixed(1) + "%;background:" + LBY.get(l.id).color + "\"></div><div class=\"n\">" + v + "</div>" +
+      gaps.map(function (g) { return "<div class=\"gap\">" + g + "</div>"; }).join("");
+  }).join("");
+
+  // ---------- glue ----------
+  var levelName = { none: "nothing", names: "names only", hand: "hand-kept list", construction: "by construction" };
+  if (GLUE.length) {
+    var rows = GLUE.map(function (g) { var ids = (g.findings || []).filter(function (i) { return FBY.has(i); }); return { g: g, ids: ids }; }).sort(function (a, b) { return b.ids.length - a.ids.length; });
+    $("gluewrap").innerHTML = "<div class=\"scroll\"><table><thead><tr><th>Surface pair</th><th>Checked by</th><th>What the check sees</th><th class=\"num\">Findings</th></tr></thead><tbody>" +
+      rows.map(function (r) { return "<tr><td>" + esc(r.g.pair) + (r.ids.length ? "<div class=\"small\">" + r.ids.map(function (i) { return "<button class=\"idlink\" data-ids=\"" + esc(i) + "\">" + esc(i) + "</button>"; }).join(" ") + "</div>" : "") + "</td><td><span class=\"pill " + esc(r.g.level) + "\">" + esc(levelName[r.g.level] || r.g.level) + "</span><div class=\"small\">" + esc(r.g.check) + "</div></td><td>" + esc(r.g.sees || "") + "</td><td class=\"num\">" + (r.ids.length ? "<button class=\"idlink\" data-ids=\"" + esc(r.ids.join(",")) + "\">" + r.ids.length + " ↓</button>" : "0") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+  } else $("gluewrap").innerHTML = "<div class=\"empty\">No glue matrix yet. For each pair of layers, record what keeps them in sync today: nothing, names only, a hand-kept list, or construction (one generates the other).</div>";
+
+  // ---------- heatmap ----------
+  var dimIds = DIMS.length ? DIMS.map(function (d) { return d.id; }) : Array.from(new Set(FINDINGS.map(function (f) { return f.dimension; })));
+  var dimLabel = function (id) { var d = DIMS.find(function (x) { return x.id === id; }); return d && d.label ? d.label : id; };
+  if (FINDINGS.length) {
+    var cnt = function (d, s) { return FINDINGS.filter(function (f) { return f.dimension === d && (s === "all" || f.severity === s); }).length; };
+    var maxCell = Math.max.apply(null, dimIds.map(function (d) { return Math.max(cnt(d, "P1"), cnt(d, "P2"), cnt(d, "P3")); }).concat([1]));
+    var h2 = "<div class=\"heat\"><div class=\"h\">dimension</div><div class=\"h\">P1</div><div class=\"h\">P2</div><div class=\"h\">P3</div><div class=\"h\">all</div>";
+    dimIds.forEach(function (d) {
+      h2 += "<div class=\"d\">" + esc(dimLabel(d)) + "</div>";
+      ["P1", "P2", "P3"].forEach(function (s) { var n = cnt(d, s), a = n ? Math.round((0.15 + 0.85 * n / maxCell) * 100) : 0; h2 += "<button class=\"c\" data-dim=\"" + esc(d) + "\" data-sev=\"" + s + "\" aria-label=\"" + esc(dimLabel(d)) + " " + s + ": " + n + "\" style=\"" + (n ? "background:color-mix(in srgb, var(--accent) " + a + "%, var(--card))" : "") + "\">" + (n || "") + "</button>"; });
+      h2 += "<button class=\"c\" data-dim=\"" + esc(d) + "\" data-sev=\"all\">" + cnt(d, "all") + "</button>";
+    });
+    $("heatwrap").innerHTML = h2 + "</div><p class=\"small\" style=\"margin-top:6px\">Counts over every finding the verifiers did not refute. Click a cell to filter.</p>";
+  } else $("heatwrap").innerHTML = "<div class=\"empty\">No findings recorded yet.</div>";
+
+  // ---------- findings explorer ----------
+  var state = { kind: "all", sev: "all", verdict: "all", ids: null, dim: null, q: "" };
+  var present = function (k) { return ["all"].concat(Array.from(new Set(FINDINGS.map(function (f) { return f[k]; }))).sort()); };
+  var groupsF = { kind: present("kind"), sev: ["all", "P1", "P2", "P3"].filter(function (s) { return s === "all" || FINDINGS.some(function (f) { return f.severity === s; }); }), verdict: present("verdict") };
+  var fl = $("filters");
+  Object.keys(groupsF).forEach(function (g) { groupsF[g].forEach(function (v) {
+    var b = document.createElement("button"); b.className = "btn"; b.type = "button";
+    b.textContent = v === "all" ? "all " + (g === "sev" ? "severities" : g === "verdict" ? "verdicts" : "kinds") : v.toLowerCase();
+    b.setAttribute("data-g", g); b.setAttribute("data-v", v);
+    b.addEventListener("click", function () { state[g] = v; state.ids = null; state.dim = null; render(); });
+    fl.appendChild(b);
+  }); });
+  var fq = document.createElement("input"); fq.id = "fq"; fq.type = "search"; fq.placeholder = "Filter findings by text or path"; fq.setAttribute("aria-label", "Filter findings");
+  fq.addEventListener("input", function () { state.q = fq.value.trim().toLowerCase(); render(); }); fl.appendChild(fq);
+  var clr = document.createElement("button"); clr.className = "btn"; clr.type = "button"; clr.textContent = "clear selection"; clr.addEventListener("click", function () { state.ids = null; state.dim = null; render(); }); fl.appendChild(clr);
+  var live = document.createElement("span"); live.className = "live"; live.setAttribute("aria-live", "polite"); fl.appendChild(live);
+  var out = $("findings");
+  var nodesOf = function (f) { return B.nodes.filter(function (n) { return (n.findings || []).indexOf(f.id) >= 0; }); };
+  function render() {
+    fl.querySelectorAll("button[data-g]").forEach(function (b) { b.setAttribute("aria-pressed", String(state[b.getAttribute("data-g")] === b.getAttribute("data-v"))); });
+    clr.hidden = !(state.ids || state.dim);
+    var rows = FINDINGS.filter(function (f) {
+      return (!state.ids || state.ids.has(f.id)) && (!state.dim || f.dimension === state.dim) && (state.kind === "all" || f.kind === state.kind) && (state.sev === "all" || f.severity === state.sev) && (state.verdict === "all" || f.verdict === state.verdict) &&
+        (!state.q || (f.id + " " + f.title + " " + f.anchors.join(" ") + " " + (f.note || "")).toLowerCase().indexOf(state.q) >= 0);
+    }).sort(function (a, b) { return SEV[a.severity] - SEV[b.severity] || a.id.localeCompare(b.id); });
+    live.textContent = rows.length + " of " + FINDINGS.length + (state.ids ? " · selection: " + Array.from(state.ids).join(", ") : "") + (state.dim ? " · " + dimLabel(state.dim) : "");
+    out.innerHTML = !FINDINGS.length ? "<div class=\"empty\">No findings yet. The map, tree, bars and unresolved list above are already complete; findings come from the review protocol in references/05-findings-protocol.md.</div>" :
+      rows.length ? rows.map(function (f) {
+        var ns = nodesOf(f);
+        return "<div class=\"f " + f.severity + (state.ids ? " hit" : "") + "\" id=\"f-" + esc(f.id) + "\"><div class=\"bar\"></div><div><div class=\"t\">" + esc(f.title) + "</div><div class=\"m\">" +
+          "<span class=\"chip " + (f.kind === "break" ? "crit" : f.kind === "opportunity" ? "ok" : f.kind === "dead" ? "" : "warn") + "\">" + esc(f.kind) + "</span><span class=\"chip\">" + f.severity + "</span><span class=\"chip " + (f.verdict === "CONFIRMED" ? "ok" : f.verdict === "INTENTIONAL" ? "" : "warn") + "\">" + esc(f.verdict.toLowerCase()) + "</span><span class=\"chip\">" + esc(f.id) + "</span><span class=\"chip\">" + esc(dimLabel(f.dimension)) + "</span></div>" +
+          "<div class=\"a\">" + f.anchors.map(esc).join("  ·  ") + "</div>" + (f.note ? "<div class=\"small\" style=\"margin-top:4px\">" + esc(f.note) + "</div>" : "") +
+          (f.repro ? "<pre>" + esc(f.repro) + "</pre>" : "") +
+          (ns.length ? "<div class=\"small\" style=\"margin-top:4px\">on the map: " + ns.slice(0, 8).map(function (n) { return "<button class=\"linkish\" data-goto=\"" + esc(n.id) + "\">" + esc(n.name) + "</button>"; }).join(", ") + (ns.length > 8 ? ", …" : "") + "</div>" : "") + "</div></div>";
+      }).join("") : "<div class=\"empty\">No findings match these filters.</div>";
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("[data-ids]") : null;
+    if (b) { state.ids = new Set(b.getAttribute("data-ids").split(",")); state.dim = null; state.kind = state.sev = state.verdict = "all"; state.q = ""; fq.value = ""; render(); scrollTo($("s-find")); return; }
+    var c = e.target.closest ? e.target.closest(".heat .c") : null;
+    if (c) { state.ids = null; state.dim = c.getAttribute("data-dim"); state.sev = c.getAttribute("data-sev"); state.kind = state.verdict = "all"; render(); scrollTo($("s-find")); return; }
+    var g = e.target.closest ? e.target.closest("[data-goto]") : null;
+    if (g) { select(g.getAttribute("data-goto")); scrollTo($("s-map")); return; }
+    if (!e.target.closest || !e.target.closest(".maptools")) hideHits();
+  });
+  render();
+
+  // ---------- method ----------
+  var m = meta.method || {}, ex = B.extraction || {};
+  var derived = [
+    "Scanned " + fmt(ex.filesScanned || 0) + " files (" + fmt(ex.linesScanned || 0) + " lines); " + fmt(ex.filesMatched || 0) + " contributed names or call sites.",
+    "Names are literal strings matched by the extractors in the config; joins are exact matches after each join's declared normalisation, call sites with a file and line, documentation cells, or imports.",
+    fmt((B.unresolved || []).length) + " references resolve to nothing; each is listed on its node or file."
+  ];
+  var joinsList = (B.joins || []).map(function (j) { return esc(j.id) + " (" + esc(j.type) + ", " + j.stats.edges + " edges)" + (j.description ? ": " + esc(j.description) : ""); });
+  $("method").innerHTML =
+    "<div class=\"box\"><h3>What the method sees</h3><ul>" + derived.concat(m.sees || []).map(function (s, i) { return "<li>" + (i < derived.length ? s.replace(/</g, "&lt;") : esc(s)) + "</li>"; }).join("") + "</ul></div>" +
+    "<div class=\"box\"><h3>What it cannot see</h3><ul>" + ((m.cannotSee && m.cannotSee.length) ? m.cannotSee.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") : "<li>Function bodies: the same name with different behaviour is invisible to a name join.</li><li>Names built at run time (concatenation, loops, reflection).</li><li>Argument and parameter shapes, unless a layer extracts them.</li>") + "</ul></div>" +
+    "<div class=\"box\"><h3>How a finding was confirmed</h3><ul>" + ((m.confirmation && m.confirmation.length) ? m.confirmation.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") : "<li>A worker found it with a reproducible command and at least one anchor (two for a P1).</li><li>A separate verifier re-ran the command and could refute, downgrade or mark it intentional.</li><li>The lead re-checked every P1 by hand.</li>") + "</ul></div>" +
+    "<div class=\"box\"><h3>Joins on this board</h3><ul>" + (joinsList.length ? joinsList.map(function (s) { return "<li>" + s + "</li>"; }).join("") : "<li>none declared</li>") + "</ul></div>";
+  $("foot").innerHTML = "Generated by wiring-board · board schema " + esc(B.version) + " · open source, MIT. Every count above is computed in this page from the embedded data.";
+
+  select(null);
+})();
+</script>
+</body>
+</html>

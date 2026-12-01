@@ -1,0 +1,9 @@
+{
+  "id": "router-switch",
+  "description": "Message routers that switch on a method string (JSON-RPC, WebSocket, BiDi, Redux): `case \"ns.method\":` labels.",
+  "detect": { "include": ["**/*.{go,ts,js,mjs,java,kt,cs,swift}"], "contains": "case \"" },
+  "layers": [
+    { "id": "wire", "label": "Wire methods", "kind": "transport", "source": "string case labels with a namespace separator",
+      "extract": [ { "type": "regex", "include": ["**/*.{go,ts,js,mjs,java,kt,cs,swift}"], "exclude": ["**/*_test.go", "**/*.test.*"], "pattern": "case\\s+[\"']([a-zA-Z][\\w-]*[.:/][\\w.:/-]+)[\"']\\s*[:,]", "name": "$1" } ] }
+  ]
+}

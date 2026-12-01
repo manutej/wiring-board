@@ -1,0 +1,1108 @@
+{
+  "version": "1.0",
+  "generatedAt": "2026-12-01T17:02:29.604Z",
+  "title": "toy-notes wiring board",
+  "subject": {
+    "name": "toy-notes",
+    "repo": "examples/toy-notes",
+    "commit": "example"
+  },
+  "layers": [
+    {
+      "id": "doc",
+      "label": "Documented rows",
+      "kind": "doc",
+      "source": "docs/api.md table rows"
+    },
+    {
+      "id": "cli",
+      "label": "CLI commands",
+      "kind": "interface",
+      "source": "program.command(...) literals"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP tools",
+      "kind": "interface",
+      "source": "registerTool(...) literals"
+    },
+    {
+      "id": "wire",
+      "label": "Wire methods",
+      "kind": "transport",
+      "source": "router.go case labels"
+    },
+    {
+      "id": "js",
+      "label": "JS client sends",
+      "kind": "client",
+      "source": "this.send(\"...\") literals"
+    },
+    {
+      "id": "py",
+      "label": "Python client sends",
+      "kind": "client",
+      "source": "self._send(\"...\") literals"
+    },
+    {
+      "id": "tests",
+      "label": "Test invocations",
+      "kind": "test",
+      "source": "run([...]) calls in tests"
+    },
+    {
+      "id": "env",
+      "label": "Env vars read",
+      "kind": "config",
+      "source": "os.Getenv / os.getenv literals"
+    },
+    {
+      "id": "envdoc",
+      "label": "Env vars documented",
+      "kind": "doc",
+      "source": "README configuration table"
+    },
+    {
+      "id": "files",
+      "label": "JS/TS modules",
+      "kind": "filesystem",
+      "source": "source files"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "doc:Add a note",
+      "layer": "doc",
+      "name": "Add a note",
+      "anchor": "docs/api.md:5",
+      "attrs": {
+        "cell:cli": "`notes add <title>`",
+        "cell:mcp": "`notes_add`",
+        "cell:wire": "`notes.add`"
+      }
+    },
+    {
+      "id": "doc:Export all notes",
+      "layer": "doc",
+      "name": "Export all notes",
+      "anchor": "docs/api.md:10",
+      "attrs": {
+        "cell:cli": "—",
+        "cell:mcp": "`notes_export`",
+        "cell:wire": "`notes.export`"
+      },
+      "findings": [
+        "DC-02"
+      ]
+    },
+    {
+      "id": "doc:List notes",
+      "layer": "doc",
+      "name": "List notes",
+      "anchor": "docs/api.md:6",
+      "attrs": {
+        "cell:cli": "`notes list`",
+        "cell:mcp": "`notes_list`",
+        "cell:wire": "`notes.list`"
+      }
+    },
+    {
+      "id": "doc:Remove a note",
+      "layer": "doc",
+      "name": "Remove a note",
+      "anchor": "docs/api.md:7",
+      "attrs": {
+        "cell:cli": "`notes rm <id>`",
+        "cell:mcp": "`notes_remove`",
+        "cell:wire": "`notes.remove`"
+      }
+    },
+    {
+      "id": "doc:Search notes",
+      "layer": "doc",
+      "name": "Search notes",
+      "anchor": "docs/api.md:9",
+      "attrs": {
+        "cell:cli": "`notes search <q>`",
+        "cell:mcp": "`notes_search`",
+        "cell:wire": "`notes.search`"
+      }
+    },
+    {
+      "id": "doc:Tag a note",
+      "layer": "doc",
+      "name": "Tag a note",
+      "anchor": "docs/api.md:8",
+      "attrs": {
+        "cell:cli": "`notes tag <id> <tag>`",
+        "cell:mcp": "—",
+        "cell:wire": "`notes.tag`"
+      },
+      "findings": [
+        "DC-01"
+      ]
+    },
+    {
+      "id": "doc:Watch for changes",
+      "layer": "doc",
+      "name": "Watch for changes",
+      "anchor": "docs/api.md:11",
+      "attrs": {
+        "cell:cli": "—",
+        "cell:mcp": "—",
+        "cell:wire": "*client-side event*"
+      }
+    },
+    {
+      "id": "cli:add",
+      "layer": "cli",
+      "name": "add",
+      "anchor": "cli/index.js:5"
+    },
+    {
+      "id": "cli:archive",
+      "layer": "cli",
+      "name": "archive",
+      "anchor": "cli/index.js:13",
+      "findings": [
+        "JC-01"
+      ]
+    },
+    {
+      "id": "cli:list",
+      "layer": "cli",
+      "name": "list",
+      "anchor": "cli/index.js:7"
+    },
+    {
+      "id": "cli:rm",
+      "layer": "cli",
+      "name": "rm",
+      "anchor": "cli/index.js:9"
+    },
+    {
+      "id": "cli:search",
+      "layer": "cli",
+      "name": "search",
+      "anchor": "cli/index.js:11"
+    },
+    {
+      "id": "mcp:notes_add",
+      "layer": "mcp",
+      "name": "notes_add",
+      "anchor": "mcp/server.ts:4"
+    },
+    {
+      "id": "mcp:notes_export",
+      "layer": "mcp",
+      "name": "notes_export",
+      "anchor": "mcp/server.ts:12"
+    },
+    {
+      "id": "mcp:notes_list",
+      "layer": "mcp",
+      "name": "notes_list",
+      "anchor": "mcp/server.ts:6"
+    },
+    {
+      "id": "mcp:notes_remove",
+      "layer": "mcp",
+      "name": "notes_remove",
+      "anchor": "mcp/server.ts:8"
+    },
+    {
+      "id": "mcp:notes_search",
+      "layer": "mcp",
+      "name": "notes_search",
+      "anchor": "mcp/server.ts:10"
+    },
+    {
+      "id": "wire:notes.add",
+      "layer": "wire",
+      "name": "notes.add",
+      "anchor": "server/router.go:8",
+      "findings": [
+        "CW-01"
+      ]
+    },
+    {
+      "id": "wire:notes.compact",
+      "layer": "wire",
+      "name": "notes.compact",
+      "anchor": "server/router.go:19",
+      "findings": [
+        "JC-02"
+      ]
+    },
+    {
+      "id": "wire:notes.export",
+      "layer": "wire",
+      "name": "notes.export",
+      "anchor": "server/router.go:17"
+    },
+    {
+      "id": "wire:notes.list",
+      "layer": "wire",
+      "name": "notes.list",
+      "anchor": "server/router.go:11"
+    },
+    {
+      "id": "wire:notes.remove",
+      "layer": "wire",
+      "name": "notes.remove",
+      "anchor": "server/router.go:13"
+    },
+    {
+      "id": "wire:notes.search",
+      "layer": "wire",
+      "name": "notes.search",
+      "anchor": "server/router.go:15"
+    },
+    {
+      "id": "js:mcp.tool",
+      "layer": "js",
+      "name": "mcp.tool",
+      "anchor": "clients/js/client.js:5"
+    },
+    {
+      "id": "js:notes.add",
+      "layer": "js",
+      "name": "notes.add",
+      "anchor": "clients/js/client.js:6"
+    },
+    {
+      "id": "js:notes.archive",
+      "layer": "js",
+      "name": "notes.archive",
+      "anchor": "clients/js/client.js:9",
+      "findings": [
+        "CW-02"
+      ]
+    },
+    {
+      "id": "js:notes.list",
+      "layer": "js",
+      "name": "notes.list",
+      "anchor": "clients/js/client.js:7"
+    },
+    {
+      "id": "js:notes.remove",
+      "layer": "js",
+      "name": "notes.remove",
+      "anchor": "clients/js/client.js:8"
+    },
+    {
+      "id": "py:notes.add",
+      "layer": "py",
+      "name": "notes.add",
+      "anchor": "clients/python/notes/client.py:10",
+      "findings": [
+        "CW-01"
+      ]
+    },
+    {
+      "id": "py:notes.list",
+      "layer": "py",
+      "name": "notes.list",
+      "anchor": "clients/python/notes/client.py:13"
+    },
+    {
+      "id": "py:notes.search",
+      "layer": "py",
+      "name": "notes.search",
+      "anchor": "clients/python/notes/client.py:16"
+    },
+    {
+      "id": "tests:add then list",
+      "layer": "tests",
+      "name": "add then list",
+      "anchor": "tests/cli.test.js:2"
+    },
+    {
+      "id": "tests:remove",
+      "layer": "tests",
+      "name": "remove",
+      "anchor": "tests/cli.test.js:3"
+    },
+    {
+      "id": "env:NOTES_DEBUG",
+      "layer": "env",
+      "name": "NOTES_DEBUG",
+      "anchor": "clients/python/notes/client.py:7"
+    },
+    {
+      "id": "env:NOTES_DIR",
+      "layer": "env",
+      "name": "NOTES_DIR",
+      "anchor": "server/router.go:25"
+    },
+    {
+      "id": "env:NOTES_TOKEN",
+      "layer": "env",
+      "name": "NOTES_TOKEN",
+      "anchor": "server/router.go:27",
+      "findings": [
+        "CF-01"
+      ]
+    },
+    {
+      "id": "envdoc:NOTES_DEBUG",
+      "layer": "envdoc",
+      "name": "NOTES_DEBUG",
+      "anchor": "README.md:12"
+    },
+    {
+      "id": "envdoc:NOTES_DIR",
+      "layer": "envdoc",
+      "name": "NOTES_DIR",
+      "anchor": "README.md:11"
+    },
+    {
+      "id": "files:cli/daemon.js",
+      "layer": "files",
+      "name": "cli/daemon.js",
+      "anchor": "cli/daemon.js:1"
+    },
+    {
+      "id": "files:cli/index.js",
+      "layer": "files",
+      "name": "cli/index.js",
+      "anchor": "cli/index.js:1"
+    },
+    {
+      "id": "files:cli/program.js",
+      "layer": "files",
+      "name": "cli/program.js",
+      "anchor": "cli/program.js:1"
+    },
+    {
+      "id": "files:clients/js/client.js",
+      "layer": "files",
+      "name": "clients/js/client.js",
+      "anchor": "clients/js/client.js:1"
+    },
+    {
+      "id": "files:mcp/rpc.ts",
+      "layer": "files",
+      "name": "mcp/rpc.ts",
+      "anchor": "mcp/rpc.ts:1"
+    },
+    {
+      "id": "files:mcp/server.ts",
+      "layer": "files",
+      "name": "mcp/server.ts",
+      "anchor": "mcp/server.ts:1"
+    },
+    {
+      "id": "files:tests/cli.test.js",
+      "layer": "files",
+      "name": "tests/cli.test.js",
+      "anchor": "tests/cli.test.js:1"
+    },
+    {
+      "id": "files:tests/harness.js",
+      "layer": "files",
+      "name": "tests/harness.js",
+      "anchor": "tests/harness.js:1"
+    }
+  ],
+  "edges": [
+    {
+      "from": "doc:Add a note",
+      "to": "cli:add",
+      "kind": "documents",
+      "join": "doc>cli",
+      "anchor": "docs/api.md:5"
+    },
+    {
+      "from": "doc:List notes",
+      "to": "cli:list",
+      "kind": "documents",
+      "join": "doc>cli",
+      "anchor": "docs/api.md:6"
+    },
+    {
+      "from": "doc:Remove a note",
+      "to": "cli:rm",
+      "kind": "documents",
+      "join": "doc>cli",
+      "anchor": "docs/api.md:7"
+    },
+    {
+      "from": "doc:Search notes",
+      "to": "cli:search",
+      "kind": "documents",
+      "join": "doc>cli",
+      "anchor": "docs/api.md:9"
+    },
+    {
+      "from": "doc:Add a note",
+      "to": "mcp:notes_add",
+      "kind": "documents",
+      "join": "doc>mcp",
+      "anchor": "docs/api.md:5"
+    },
+    {
+      "from": "doc:Export all notes",
+      "to": "mcp:notes_export",
+      "kind": "documents",
+      "join": "doc>mcp",
+      "anchor": "docs/api.md:10"
+    },
+    {
+      "from": "doc:List notes",
+      "to": "mcp:notes_list",
+      "kind": "documents",
+      "join": "doc>mcp",
+      "anchor": "docs/api.md:6"
+    },
+    {
+      "from": "doc:Remove a note",
+      "to": "mcp:notes_remove",
+      "kind": "documents",
+      "join": "doc>mcp",
+      "anchor": "docs/api.md:7"
+    },
+    {
+      "from": "doc:Search notes",
+      "to": "mcp:notes_search",
+      "kind": "documents",
+      "join": "doc>mcp",
+      "anchor": "docs/api.md:9"
+    },
+    {
+      "from": "doc:Add a note",
+      "to": "wire:notes.add",
+      "kind": "documents",
+      "join": "doc>wire",
+      "anchor": "docs/api.md:5"
+    },
+    {
+      "from": "doc:Export all notes",
+      "to": "wire:notes.export",
+      "kind": "documents",
+      "join": "doc>wire",
+      "anchor": "docs/api.md:10"
+    },
+    {
+      "from": "doc:List notes",
+      "to": "wire:notes.list",
+      "kind": "documents",
+      "join": "doc>wire",
+      "anchor": "docs/api.md:6"
+    },
+    {
+      "from": "doc:Remove a note",
+      "to": "wire:notes.remove",
+      "kind": "documents",
+      "join": "doc>wire",
+      "anchor": "docs/api.md:7"
+    },
+    {
+      "from": "doc:Search notes",
+      "to": "wire:notes.search",
+      "kind": "documents",
+      "join": "doc>wire",
+      "anchor": "docs/api.md:9"
+    },
+    {
+      "from": "cli:add",
+      "to": "mcp:notes_add",
+      "kind": "calls",
+      "join": "cli>mcp",
+      "anchor": "cli/index.js:5"
+    },
+    {
+      "from": "cli:list",
+      "to": "mcp:notes_list",
+      "kind": "calls",
+      "join": "cli>mcp",
+      "anchor": "cli/index.js:7"
+    },
+    {
+      "from": "cli:rm",
+      "to": "mcp:notes_remove",
+      "kind": "calls",
+      "join": "cli>mcp",
+      "anchor": "cli/index.js:9"
+    },
+    {
+      "from": "cli:search",
+      "to": "mcp:notes_search",
+      "kind": "calls",
+      "join": "cli>mcp",
+      "anchor": "cli/index.js:11"
+    },
+    {
+      "from": "mcp:notes_add",
+      "to": "wire:notes.add",
+      "kind": "calls",
+      "join": "mcp>wire",
+      "anchor": "mcp/server.ts:4"
+    },
+    {
+      "from": "mcp:notes_list",
+      "to": "wire:notes.list",
+      "kind": "calls",
+      "join": "mcp>wire",
+      "anchor": "mcp/server.ts:6"
+    },
+    {
+      "from": "mcp:notes_remove",
+      "to": "wire:notes.remove",
+      "kind": "calls",
+      "join": "mcp>wire",
+      "anchor": "mcp/server.ts:8"
+    },
+    {
+      "from": "mcp:notes_search",
+      "to": "wire:notes.search",
+      "kind": "calls",
+      "join": "mcp>wire",
+      "anchor": "mcp/server.ts:10"
+    },
+    {
+      "from": "mcp:notes_export",
+      "to": "wire:notes.export",
+      "kind": "calls",
+      "join": "mcp>wire",
+      "anchor": "mcp/server.ts:12"
+    },
+    {
+      "from": "js:notes.add",
+      "to": "wire:notes.add",
+      "kind": "restates",
+      "join": "js>wire"
+    },
+    {
+      "from": "js:notes.list",
+      "to": "wire:notes.list",
+      "kind": "restates",
+      "join": "js>wire"
+    },
+    {
+      "from": "js:notes.remove",
+      "to": "wire:notes.remove",
+      "kind": "restates",
+      "join": "js>wire"
+    },
+    {
+      "from": "py:notes.add",
+      "to": "wire:notes.add",
+      "kind": "restates",
+      "join": "py>wire"
+    },
+    {
+      "from": "py:notes.list",
+      "to": "wire:notes.list",
+      "kind": "restates",
+      "join": "py>wire"
+    },
+    {
+      "from": "py:notes.search",
+      "to": "wire:notes.search",
+      "kind": "restates",
+      "join": "py>wire"
+    },
+    {
+      "from": "tests:add then list",
+      "to": "cli:add",
+      "kind": "tests",
+      "join": "tests>cli",
+      "anchor": "tests/cli.test.js:2"
+    },
+    {
+      "from": "tests:add then list",
+      "to": "cli:list",
+      "kind": "tests",
+      "join": "tests>cli",
+      "anchor": "tests/cli.test.js:2"
+    },
+    {
+      "from": "tests:remove",
+      "to": "cli:rm",
+      "kind": "tests",
+      "join": "tests>cli",
+      "anchor": "tests/cli.test.js:3"
+    },
+    {
+      "from": "envdoc:NOTES_DEBUG",
+      "to": "env:NOTES_DEBUG",
+      "kind": "documents",
+      "join": "envdoc>env"
+    },
+    {
+      "from": "envdoc:NOTES_DIR",
+      "to": "env:NOTES_DIR",
+      "kind": "documents",
+      "join": "envdoc>env"
+    },
+    {
+      "from": "files:cli/daemon.js",
+      "to": "files:clients/js/client.js",
+      "kind": "depends",
+      "join": "imports",
+      "anchor": "cli/daemon.js:1"
+    },
+    {
+      "from": "files:cli/index.js",
+      "to": "files:cli/program.js",
+      "kind": "depends",
+      "join": "imports",
+      "anchor": "cli/index.js:2"
+    },
+    {
+      "from": "files:cli/index.js",
+      "to": "files:cli/daemon.js",
+      "kind": "depends",
+      "join": "imports",
+      "anchor": "cli/index.js:3"
+    },
+    {
+      "from": "files:mcp/server.ts",
+      "to": "files:mcp/rpc.ts",
+      "kind": "depends",
+      "join": "imports",
+      "anchor": "mcp/server.ts:2"
+    },
+    {
+      "from": "files:tests/cli.test.js",
+      "to": "files:tests/harness.js",
+      "kind": "depends",
+      "join": "imports",
+      "anchor": "tests/cli.test.js:1"
+    }
+  ],
+  "joins": [
+    {
+      "id": "doc>cli",
+      "from": "doc",
+      "to": "cli",
+      "kind": "documents",
+      "type": "cells",
+      "description": "the CLI cell of each documented row",
+      "stats": {
+        "edges": 4,
+        "fromLinked": 4,
+        "toLinked": 4,
+        "unresolved": 1
+      }
+    },
+    {
+      "id": "doc>mcp",
+      "from": "doc",
+      "to": "mcp",
+      "kind": "documents",
+      "type": "cells",
+      "description": "the MCP cell of each documented row",
+      "stats": {
+        "edges": 5,
+        "fromLinked": 5,
+        "toLinked": 5,
+        "unresolved": 0
+      }
+    },
+    {
+      "id": "doc>wire",
+      "from": "doc",
+      "to": "wire",
+      "kind": "documents",
+      "type": "cells",
+      "description": "the Wire cell of each documented row",
+      "stats": {
+        "edges": 5,
+        "fromLinked": 5,
+        "toLinked": 5,
+        "unresolved": 1
+      }
+    },
+    {
+      "id": "cli>mcp",
+      "from": "cli",
+      "to": "mcp",
+      "kind": "calls",
+      "type": "call-site",
+      "description": "callTool(\"...\") after each command",
+      "stats": {
+        "edges": 4,
+        "fromLinked": 4,
+        "toLinked": 4,
+        "unresolved": 1
+      }
+    },
+    {
+      "id": "mcp>wire",
+      "from": "mcp",
+      "to": "wire",
+      "kind": "calls",
+      "type": "call-site",
+      "description": "rpc(\"...\") inside each tool",
+      "stats": {
+        "edges": 5,
+        "fromLinked": 5,
+        "toLinked": 5,
+        "unresolved": 0
+      }
+    },
+    {
+      "id": "js>wire",
+      "from": "js",
+      "to": "wire",
+      "kind": "restates",
+      "type": "exact",
+      "description": "same wire literal",
+      "stats": {
+        "edges": 3,
+        "fromLinked": 3,
+        "toLinked": 3,
+        "unresolved": 0
+      }
+    },
+    {
+      "id": "py>wire",
+      "from": "py",
+      "to": "wire",
+      "kind": "restates",
+      "type": "exact",
+      "description": "same wire literal",
+      "stats": {
+        "edges": 3,
+        "fromLinked": 3,
+        "toLinked": 3,
+        "unresolved": 0
+      }
+    },
+    {
+      "id": "tests>cli",
+      "from": "tests",
+      "to": "cli",
+      "kind": "tests",
+      "type": "call-site",
+      "description": "run([\"cmd\", ...]) inside each test",
+      "stats": {
+        "edges": 3,
+        "fromLinked": 2,
+        "toLinked": 3,
+        "unresolved": 0
+      }
+    },
+    {
+      "id": "envdoc>env",
+      "from": "envdoc",
+      "to": "env",
+      "kind": "documents",
+      "type": "exact",
+      "description": "documented variable name = variable read",
+      "stats": {
+        "edges": 2,
+        "fromLinked": 2,
+        "toLinked": 2,
+        "unresolved": 0
+      }
+    },
+    {
+      "id": "imports",
+      "from": "files",
+      "to": "files",
+      "kind": "depends",
+      "type": "import",
+      "description": "relative imports",
+      "stats": {
+        "edges": 5,
+        "fromLinked": 4,
+        "toLinked": 5,
+        "unresolved": 0,
+        "external": 0
+      }
+    }
+  ],
+  "unresolved": [
+    {
+      "join": "doc>cli",
+      "anchor": "docs/api.md:8",
+      "target": "`notes tag <id> <tag>`",
+      "reason": "cli cell names no cli node"
+    },
+    {
+      "join": "doc>wire",
+      "anchor": "docs/api.md:8",
+      "target": "`notes.tag`",
+      "reason": "wire cell names no wire node"
+    },
+    {
+      "join": "cli>mcp",
+      "anchor": "cli/index.js:13",
+      "target": "notes_archive",
+      "reason": "no mcp node named \"notes_archive\""
+    }
+  ],
+  "extraction": {
+    "filesScanned": 13,
+    "linesScanned": 133,
+    "filesMatched": 12,
+    "perLayer": {
+      "doc": 7,
+      "cli": 5,
+      "mcp": 5,
+      "wire": 6,
+      "js": 5,
+      "py": 3,
+      "tests": 2,
+      "env": 3,
+      "envdoc": 2,
+      "files": 8
+    }
+  },
+  "meta": {
+    "title": "toy-notes wiring board",
+    "lede": "How the notes capability is wired from the documented API down to two clients, what glues each pair of surfaces, and where the joins break. Built from a deliberately small example with planted breaks.",
+    "method": {
+      "sees": [
+        "Literal command, tool and wire names; client send(\"…\") literals; env var reads; relative imports."
+      ],
+      "cannotSee": [
+        "Handler bodies: same name, different behaviour is invisible.",
+        "Parameter keys, except where a finding quotes them."
+      ],
+      "confirmation": [
+        "Each finding below was re-run by a second pass with the repro shown.",
+        "The P1 was re-read by hand on both sides."
+      ]
+    },
+    "subject": {
+      "name": "toy-notes",
+      "repo": "examples/toy-notes",
+      "commit": "example"
+    }
+  },
+  "dimensions": [
+    {
+      "id": "clients-vs-wire",
+      "label": "clients vs wire router"
+    },
+    {
+      "id": "docs-vs-code",
+      "label": "docs vs code"
+    },
+    {
+      "id": "chain",
+      "label": "CLI → MCP → wire chain"
+    },
+    {
+      "id": "config",
+      "label": "env and config"
+    }
+  ],
+  "findings": [
+    {
+      "id": "CW-01",
+      "dimension": "clients-vs-wire",
+      "kind": "break",
+      "severity": "P1",
+      "verdict": "CONFIRMED",
+      "title": "Python client sends `title` for notes.add; the router reads `name`, so every Python-created note has an empty name",
+      "anchors": [
+        "clients/python/notes/client.py:10",
+        "server/router.go:9"
+      ],
+      "repro": "grep -n 'notes.add' clients/python/notes/client.py clients/js/client.js; grep -n 'params\\[\"name\"\\]' server/router.go",
+      "nodes": [
+        "py:notes.add",
+        "wire:notes.add"
+      ],
+      "evidence": {
+        "left": {
+          "label": "client sends",
+          "items": [
+            {
+              "anchor": "clients/python/notes/client.py:10",
+              "quote": "return self._send(\"notes.add\", {\"title\": title})",
+              "highlight": [
+                "\"title\""
+              ]
+            },
+            {
+              "anchor": "clients/js/client.js:6",
+              "quote": "add(title) { return this.send(\"notes.add\", { name: title }); }",
+              "highlight": [
+                "name"
+              ]
+            }
+          ]
+        },
+        "right": {
+          "label": "router reads",
+          "items": [
+            {
+              "anchor": "server/router.go:9",
+              "quote": "name, _ := params[\"name\"].(string)",
+              "highlight": [
+                "\"name\""
+              ]
+            }
+          ]
+        },
+        "verdict": "JS translates the key; Python does not, and the router ignores the type assertion failure, so the note is silently created with an empty name."
+      }
+    },
+    {
+      "id": "CW-02",
+      "dimension": "clients-vs-wire",
+      "kind": "break",
+      "severity": "P2",
+      "verdict": "CONFIRMED",
+      "title": "JS client sends notes.archive; the router has no case for it and returns nil, nil",
+      "anchors": [
+        "clients/js/client.js:9",
+        "server/router.go:6-21"
+      ],
+      "repro": "grep -n 'notes.archive' clients/js/client.js server/router.go"
+    },
+    {
+      "id": "JC-01",
+      "dimension": "chain",
+      "kind": "break",
+      "severity": "P2",
+      "verdict": "CONFIRMED",
+      "title": "CLI `archive` calls MCP tool notes_archive, which no server registers",
+      "anchors": [
+        "cli/index.js:13",
+        "mcp/server.ts:4-14"
+      ],
+      "repro": "grep -n 'notes_archive' cli/index.js mcp/server.ts"
+    },
+    {
+      "id": "DC-01",
+      "dimension": "docs-vs-code",
+      "kind": "inconsistency",
+      "severity": "P2",
+      "verdict": "CONFIRMED",
+      "title": "docs/api.md documents `notes tag` and wire `notes.tag`; neither exists in code",
+      "anchors": [
+        "docs/api.md:8"
+      ],
+      "repro": "grep -rn 'tag' cli server mcp"
+    },
+    {
+      "id": "JC-02",
+      "dimension": "chain",
+      "kind": "dead",
+      "severity": "P3",
+      "verdict": "CONFIRMED",
+      "title": "Router case notes.compact has no caller on any surface",
+      "anchors": [
+        "server/router.go:19"
+      ],
+      "repro": "grep -rn 'notes.compact' --include='*.{js,ts,py,md}' ."
+    },
+    {
+      "id": "CF-01",
+      "dimension": "config",
+      "kind": "unglued",
+      "severity": "P3",
+      "verdict": "UNCERTAIN",
+      "title": "NOTES_TOKEN is read by the server but documented nowhere",
+      "anchors": [
+        "server/router.go:27"
+      ],
+      "repro": "grep -rn NOTES_TOKEN ."
+    },
+    {
+      "id": "DC-02",
+      "dimension": "docs-vs-code",
+      "kind": "inconsistency",
+      "severity": "P3",
+      "verdict": "INTENTIONAL",
+      "intentional": true,
+      "title": "Export is documented as MCP-only; the CLI deliberately has no export command",
+      "anchors": [
+        "docs/api.md:10"
+      ]
+    }
+  ],
+  "glue": [
+    {
+      "pair": "docs/api.md vs CLI, MCP and wire",
+      "layers": [
+        "doc",
+        "cli",
+        "mcp",
+        "wire"
+      ],
+      "level": "none",
+      "check": "nothing; the table is written by hand",
+      "sees": "one stale row (tag) and one intentional gap (export)",
+      "findings": [
+        "DC-01",
+        "DC-02"
+      ]
+    },
+    {
+      "pair": "Clients vs wire router (names)",
+      "layers": [
+        "js",
+        "py",
+        "wire"
+      ],
+      "level": "none",
+      "check": "nothing",
+      "sees": "JS sends one method the router lacks",
+      "findings": [
+        "CW-02"
+      ]
+    },
+    {
+      "pair": "Clients vs wire router (parameter keys)",
+      "layers": [
+        "js",
+        "py",
+        "wire"
+      ],
+      "level": "none",
+      "check": "nothing; handlers read untyped params",
+      "sees": "the Python key mismatch on notes.add",
+      "findings": [
+        "CW-01"
+      ]
+    },
+    {
+      "pair": "CLI vs MCP tools",
+      "layers": [
+        "cli",
+        "mcp"
+      ],
+      "level": "none",
+      "check": "nothing",
+      "sees": "one command calls a tool nobody registers",
+      "findings": [
+        "JC-01"
+      ]
+    },
+    {
+      "pair": "Tests vs CLI",
+      "layers": [
+        "tests",
+        "cli"
+      ],
+      "level": "hand",
+      "check": "two hand-written tests",
+      "sees": "3 of 5 commands invoked"
+    },
+    {
+      "pair": "Env vars vs README",
+      "layers": [
+        "env",
+        "envdoc"
+      ],
+      "level": "names",
+      "check": "README table, by hand",
+      "sees": "one variable read but undocumented",
+      "findings": [
+        "CF-01"
+      ]
+    }
+  ],
+  "spotlights": [
+    "CW-01"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "env-vars",
+  "description": "Environment variables read by code (Node, Go, Python, Rust). Pair with a docs layer to find undocumented or dead variables.",
+  "detect": { "include": ["**/*.{js,mjs,ts,go,py,rs}"], "contains": "process.env|Getenv|environ|env::var" },
+  "layers": [
+    { "id": "env", "label": "Env vars read", "kind": "config", "source": "process.env / os.Getenv / os.environ / env::var literals",
+      "extract": [
+        { "type": "regex", "include": ["**/*.{js,mjs,cjs,ts}"], "pattern": "process\\.env(?:\\.|\\[['\"])([A-Z][A-Z0-9_]+)", "name": "$1" },
+        { "type": "regex", "include": ["**/*.go"], "pattern": "os\\.(?:Getenv|LookupEnv)\\(\\s*\"([A-Z][A-Z0-9_]+)\"", "name": "$1" },
+        { "type": "regex", "include": ["**/*.py"], "pattern": "os\\.(?:getenv\\(|environ\\.get\\(|environ\\[)\\s*['\"]([A-Z][A-Z0-9_]+)", "name": "$1" },
+        { "type": "regex", "include": ["**/*.rs"], "pattern": "env::var(?:_os)?\\(\\s*\"([A-Z][A-Z0-9_]+)\"", "name": "$1" }
+      ] }
+  ]
+}

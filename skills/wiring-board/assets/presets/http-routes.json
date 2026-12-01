@@ -1,0 +1,12 @@
+{
+  "id": "http-routes",
+  "description": "HTTP route registrations in Express/Fastify/Hono/Flask/FastAPI style: `METHOD /path`.",
+  "detect": { "include": ["**/*.{js,mjs,ts,py}"], "contains": ".get(" },
+  "layers": [
+    { "id": "routes", "label": "HTTP routes", "kind": "transport", "source": "router.<verb>('/path') and @app.<verb>('/path')",
+      "extract": [
+        { "type": "regex", "include": ["**/*.{js,mjs,ts}"], "exclude": ["**/*.test.*"], "pattern": "\\b(?:app|router|server|r)\\.(get|post|put|patch|delete)\\(\\s*['\"`](/[^'\"`]*)", "name": "$1 $2" },
+        { "type": "regex", "include": ["**/*.py"], "exclude": ["**/test_*.py"], "pattern": "@\\w+\\.(get|post|put|patch|delete)\\(\\s*['\"](/[^'\"]*)", "name": "$1 $2" }
+      ] }
+  ]
+}

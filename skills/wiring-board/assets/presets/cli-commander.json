@@ -1,0 +1,9 @@
+{
+  "id": "cli-commander",
+  "description": "Node CLI built with commander or yargs: `.command('name ...')` literals.",
+  "detect": { "include": ["**/*.{js,mjs,cjs,ts}"], "contains": ".command(" },
+  "layers": [
+    { "id": "cli", "label": "CLI commands", "kind": "interface", "source": ".command(...) literals",
+      "extract": [ { "type": "regex", "include": ["**/*.{js,mjs,cjs,ts}"], "exclude": ["**/*.test.*", "**/*.spec.*"], "pattern": "\\.command\\(\\s*['\"`]([A-Za-z0-9][\\w:-]*)", "name": "$1" } ] }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "openapi",
+  "description": "OpenAPI/Swagger operations: one name per operationId.",
+  "detect": { "include": ["**/*{openapi,swagger}*.{yaml,yml,json}"], "contains": "operationId" },
+  "layers": [
+    { "id": "http", "label": "HTTP operations", "kind": "transport", "source": "OpenAPI operationId",
+      "extract": [ { "type": "regex", "include": ["**/*{openapi,swagger}*.{yaml,yml,json}"], "pattern": "[\"']?operationId[\"']?\\s*:\\s*[\"']?([A-Za-z_][\\w-]*)", "name": "$1" } ] }
+  ]
+}

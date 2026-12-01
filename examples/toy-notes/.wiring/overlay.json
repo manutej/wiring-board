@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "title": "toy-notes wiring board",
+    "lede": "How the notes capability is wired from the documented API down to two clients, what glues each pair of surfaces, and where the joins break. Built from a deliberately small example with planted breaks.",
+    "method": {
+      "sees": ["Literal command, tool and wire names; client send(\"…\") literals; env var reads; relative imports."],
+      "cannotSee": ["Handler bodies: same name, different behaviour is invisible.", "Parameter keys, except where a finding quotes them."],
+      "confirmation": ["Each finding below was re-run by a second pass with the repro shown.", "The P1 was re-read by hand on both sides."]
+    }
+  },
+  "dimensions": [
+    { "id": "clients-vs-wire", "label": "clients vs wire router" },
+    { "id": "docs-vs-code", "label": "docs vs code" },
+    { "id": "chain", "label": "CLI → MCP → wire chain" },
+    { "id": "config", "label": "env and config" }
+  ],
+  "findings": [
+    {
+      "id": "CW-01", "dimension": "clients-vs-wire", "kind": "break", "severity": "P1", "verdict": "CONFIRMED",
+      "title": "Python client sends `title` for notes.add; the router reads `name`, so every Python-created note has an empty name",
+      "anchors": ["clients/python/notes/client.py:10", "server/router.go:9"],
+      "repro": "grep -n 'notes.add' clients/python/notes/client.py clients/js/client.js; grep -n 'params\\[\"name\"\\]' server/router.go",
+      "nodes": ["py:notes.add", "wire:notes.add"],
+      "evidence": {
+        "left": { "label": "client sends", "items": [
+          { "anchor": "clients/python/notes/client.py:10", "quote": "return self._send(\"notes.add\", {\"title\": title})", "highlight": ["\"title\""] },
+          { "anchor": "clients/js/client.js:6", "quote": "add(title) { return this.send(\"notes.add\", { name: title }); }", "highlight": ["name"] } ] },
+        "right": { "label": "router reads", "items": [
+          { "anchor": "server/router.go:9", "quote": "name, _ := params[\"name\"].(string)", "highlight": ["\"name\""] } ] },
+        "verdict": "JS translates the key; Python does not, and the router ignores the type assertion failure, so the note is silently created with an empty name."
+      }
+    },
+    {
+      "id": "CW-02", "dimension": "clients-vs-wire", "kind": "break", "severity": "P2", "verdict": "CONFIRMED",
+      "title": "JS client sends notes.archive; the router has no case for it and returns nil, nil",
+      "anchors": ["clients/js/client.js:9", "server/router.go:6-21"],
+      "repro": "grep -n 'notes.archive' clients/js/client.js server/router.go"
+    },
+    {
+      "id": "JC-01", "dimension": "chain", "kind": "break", "severity": "P2", "verdict": "CONFIRMED",
+      "title": "CLI `archive` calls MCP tool notes_archive, which no server registers",
+      "anchors": ["cli/index.js:13", "mcp/server.ts:4-14"],
+      "repro": "grep -n 'notes_archive' cli/index.js mcp/server.ts"
+    },
+    {
+      "id": "DC-01", "dimension": "docs-vs-code", "kind": "inconsistency", "severity": "P2", "verdict": "CONFIRMED",
+      "title": "docs/api.md documents `notes tag` and wire `notes.tag`; neither exists in code",
+      "anchors": ["docs/api.md:8"],
+      "repro": "grep -rn 'tag' cli server mcp"
+    },
+    {
+      "id": "JC-02", "dimension": "chain", "kind": "dead", "severity": "P3", "verdict": "CONFIRMED",
+      "title": "Router case notes.compact has no caller on any surface",
+      "anchors": ["server/router.go:19"],
+      "repro": "grep -rn 'notes.compact' --include='*.{js,ts,py,md}' ."
+    },
+    {
+      "id": "CF-01", "dimension": "config", "kind": "unglued", "severity": "P3", "verdict": "UNCERTAIN",
+      "title": "NOTES_TOKEN is read by the server but documented nowhere",
+      "anchors": ["server/router.go:27"],
+      "repro": "grep -rn NOTES_TOKEN ."
+    },
+    {
+      "id": "DC-02", "dimension": "docs-vs-code", "kind": "inconsistency", "severity": "P3", "verdict": "INTENTIONAL", "intentional": true,
+      "title": "Export is documented as MCP-only; the CLI deliberately has no export command",
+      "anchors": ["docs/api.md:10"]
+    }
+  ],
+  "glue": [
+    { "pair": "docs/api.md vs CLI, MCP and wire", "layers": ["doc", "cli", "mcp", "wire"], "level": "none", "check": "nothing; the table is written by hand", "sees": "one stale row (tag) and one intentional gap (export)", "findings": ["DC-01", "DC-02"] },
+    { "pair": "Clients vs wire router (names)", "layers": ["js", "py", "wire"], "level": "none", "check": "nothing", "sees": "JS sends one method the router lacks", "findings": ["CW-02"] },
+    { "pair": "Clients vs wire router (parameter keys)", "layers": ["js", "py", "wire"], "level": "none", "check": "nothing; handlers read untyped params", "sees": "the Python key mismatch on notes.add", "findings": ["CW-01"] },
+    { "pair": "CLI vs MCP tools", "layers": ["cli", "mcp"], "level": "none", "check": "nothing", "sees": "one command calls a tool nobody registers", "findings": ["JC-01"] },
+    { "pair": "Tests vs CLI", "layers": ["tests", "cli"], "level": "hand", "check": "two hand-written tests", "sees": "3 of 5 commands invoked" },
+    { "pair": "Env vars vs README", "layers": ["env", "envdoc"], "level": "names", "check": "README table, by hand", "sees": "one variable read but undocumented", "findings": ["CF-01"] }
+  ]
+}
