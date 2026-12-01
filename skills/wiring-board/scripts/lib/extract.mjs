@@ -1,6 +1,7 @@
 // @ts-check
 import { resolve } from "node:path";
-import { Repo, DEFAULT_EXCLUDE, expand, compile } from "./fsutil.mjs";
+import { Repo, DEFAULT_EXCLUDE, expand, compile, matchOffset } from "./fsutil.mjs";
+import { normalize } from "./normalize.mjs";
 import { runJoins } from "./join.mjs";
 
 /** @typedef {import("./types.mjs").Config} Config */
@@ -9,6 +10,21 @@ import { runJoins } from "./join.mjs";
 /** @typedef {import("./types.mjs").LayerConfig} LayerConfig */
 
 export const SCHEMA_VERSION = "1.0";
+
+/**
+ * Remove wrapping markdown emphasis or code marks (`**x**`, `*x*`, `__x__`, `_x_`, `` `x` ``)
+ * without touching characters inside the text, so `notes_add` keeps its underscore.
+ * @param {string} s
+ */
+export function unwrap(s) {
+  let t = s.trim(), prev = "";
+  while (t !== prev) {
+    prev = t;
+    const m = t.match(/^(\*\*|__|\*|_|`)([\s\S]+)\1$/);
+    if (m && !(m[1].length === 1 && m[2].startsWith(m[1]))) t = m[2].trim();
+  }
+  return t;
+}
 
 /**
  * Parse the markdown tables of a file. Returns rows with header->cell maps and line numbers.
@@ -38,10 +54,13 @@ export function markdownTables(tf) {
     cells.push(cur.trim());
     return cells;
   };
+  let fence = false;
   for (let i = 0; i + 1 < lines.length; i++) {
+    if (/^\s*(```|~~~)/.test(lines[i])) { fence = !fence; continue; }
+    if (fence) continue;
     const head = lines[i], sepLine = lines[i + 1];
     if (!head.includes("|") || !/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(sepLine)) continue;
-    const headers = splitRow(head).map((h) => h.replace(/[*_`]/g, "").trim());
+    const headers = splitRow(head).map(unwrap);
     /** @type {{cells:Record<string,string>, line:number}[]} */
     const rows = [];
     let j = i + 2;
@@ -81,7 +100,7 @@ export function extract(config, opts = {}) {
     const id = `${layer}:${clean}`;
     const prev = nodes.get(id);
     if (prev) {
-      if (prev.anchor !== anchor) (prev.alsoAt ??= []).push(anchor);
+      if (prev.anchor !== anchor && !(prev.alsoAt ?? []).includes(anchor)) (prev.alsoAt ??= []).push(anchor);
       return;
     }
     nodes.set(id, { id, layer, name: clean, anchor, ...extra });
@@ -104,7 +123,7 @@ export function extract(config, opts = {}) {
         if (ex.type === "regex") {
           const re = compile(ex.pattern, ex.flags);
           for (const m of tf.text.matchAll(re)) {
-            const name = expand(ex.name, m, f);
+            const name = ex.normalize ? normalize(expand(ex.name, m, f), ex.normalize) : expand(ex.name, m, f);
             /** @type {Partial<GraphNode>} */
             const extra = {};
             if (ex.detail) extra.detail = expand(ex.detail, m, f);
@@ -114,7 +133,7 @@ export function extract(config, opts = {}) {
               for (const [k, v] of Object.entries(ex.attrs)) a[k] = expand(v, m, f);
               extra.attrs = a;
             }
-            add(layer.id, name, tf.anchor(m.index ?? 0), extra);
+            add(layer.id, name, tf.anchor(matchOffset(m)), extra);
             filesMatched.add(f);
           }
         } else if (ex.type === "markdown-table") {
@@ -123,7 +142,7 @@ export function extract(config, opts = {}) {
             const wanted = Object.values(ex.cells);
             if (!wanted.some((h) => t.headers.includes(h))) continue;
             for (const r of t.rows) {
-              const label = r.cells[ex.nameColumn].replace(/[*`_]/g, "").trim();
+              const label = unwrap(r.cells[ex.nameColumn]);
               if (!label) continue;
               /** @type {Record<string,string>} */
               const attrs = {};
@@ -152,7 +171,8 @@ export function extract(config, opts = {}) {
 
   return {
     version: SCHEMA_VERSION,
-    generatedAt: new Date().toISOString(),
+    // SOURCE_DATE_EPOCH (reproducible-builds convention) pins the timestamp so outputs are byte-identical
+    generatedAt: (process.env.SOURCE_DATE_EPOCH && /^\d+$/.test(process.env.SOURCE_DATE_EPOCH) ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000) : new Date()).toISOString(),
     ...(config.title ? { title: config.title } : {}),
     ...(config.subject ? { subject: config.subject } : {}),
     layers,

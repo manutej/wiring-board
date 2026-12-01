@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/manutej/wiring-board/schemas/overlay.schema.json",
+  "title": "Wiring board overlay",
+  "description": "What people and agents add to an extracted graph: meta, dimensions, verified findings, the glue matrix, spotlights and hand-verified edges. Unknown keys are rejected so typos surface.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "meta": {
+      "$ref": "board.schema.json#/$defs/metaFields"
+    },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "$ref": "board.schema.json#/$defs/dimension"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "board.schema.json#/$defs/finding"
+      }
+    },
+    "glue": {
+      "type": "array",
+      "items": {
+        "$ref": "board.schema.json#/$defs/glue"
+      }
+    },
+    "spotlights": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "board.schema.json#/$defs/edge"
+          }
+        ],
+        "required": [
+          "from",
+          "to",
+          "kind",
+          "anchor"
+        ]
+      }
+    }
+  }
+}

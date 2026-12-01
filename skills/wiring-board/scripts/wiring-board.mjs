@@ -8,19 +8,19 @@
  *   wiring-board presets
  *   wiring-board extract   --config wiring.config.json [--out .wiring/graph.json]
  *   wiring-board build     --graph .wiring/graph.json [--overlay .wiring/overlay.json] [--out .wiring/board.json]
- *   wiring-board validate  <board.json|graph.json> [--config wiring.config.json] [--strict]
+ *   wiring-board validate  <board.json|graph.json> [--config wiring.config.json] [--overlay overlay.json] [--root <repo>] [--strict]
  *   wiring-board report    <board.json|graph.json> [--limit 25]
  *   wiring-board query     <board.json|graph.json> <name>
- *   wiring-board diff      <before.json> <after.json> [--fail]
+ *   wiring-board diff      <before.json> <after.json> [--fail]   (fails on drift: removed names, lost edges, new orphans, new unresolved)
  *   wiring-board render    <board.json|graph.json> [--out wiring-board.html] [--template my-template.html]
  *   wiring-board all       --config wiring.config.json [--overlay .wiring/overlay.json] [--out-dir .wiring]
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, resolve, join } from "node:path";
+import { dirname, resolve, join, relative } from "node:path";
 import { extract } from "./lib/extract.mjs";
 import { build } from "./lib/build.mjs";
-import { validateBoard, validateConfig } from "./lib/validate.mjs";
+import { validateBoard, validateConfig, validateOverlay } from "./lib/validate.mjs";
 import { report, query, diff } from "./lib/report.mjs";
 import { render } from "./lib/render.mjs";
 import { initConfig, loadPresets } from "./lib/init.mjs";
@@ -28,6 +28,8 @@ import { initConfig, loadPresets } from "./lib/init.mjs";
 /** @typedef {import("./lib/validate.mjs").Issue} Issue */
 
 const VERSION = "1.0.0";
+
+const BOOLEAN_FLAGS = new Set(["strict", "fail", "force", "help"]);
 
 /** @param {string[]} argv */
 function parse(argv) {
@@ -40,7 +42,7 @@ function parse(argv) {
     if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=", 2);
       if (v !== undefined) flags[k] = v;
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith("--")) flags[k] = argv[++i];
+      else if (!BOOLEAN_FLAGS.has(k) && argv[i + 1] !== undefined && !argv[i + 1].startsWith("--")) flags[k] = argv[++i];
       else flags[k] = true;
     } else pos.push(a);
   }
@@ -77,6 +79,8 @@ export function main(argv) {
       if (existsSync(outPath) && !flags.force) { process.stderr.write(`${outPath} exists; pass --force to overwrite\n`); return 1; }
       const only = typeof flags.only === "string" ? flags.only.split(",") : undefined;
       const { config, applied, skipped } = initConfig(root, { only });
+      // the config's root is relative to the config file, wherever init was run from
+      config.root = relative(dirname(resolve(outPath)), resolve(root)).split("\\").join("/") || ".";
       write(outPath, JSON.stringify(config, null, 2) + "\n");
       process.stdout.write(`wrote ${outPath}\napplied presets: ${applied.join(", ") || "(none)"}\nnot detected: ${skipped.join(", ")}\n`);
       if (!applied.length) process.stdout.write("No preset matched. Write layers by hand: see references/03-extractors.md.\n");
@@ -103,6 +107,8 @@ export function main(argv) {
       const graph = readJson(str(flags, "graph", ".wiring/graph.json") ?? ".wiring/graph.json");
       const ovPath = str(flags, "overlay", ".wiring/overlay.json") ?? ".wiring/overlay.json";
       const overlay = existsSync(ovPath) ? readJson(ovPath) : {};
+      const ovIssues = validateOverlay(overlay);
+      if (ovIssues.some((i) => i.level === "error")) return printIssues(ovIssues, false);
       const board = build(graph, overlay);
       const issues = validateBoard(board);
       const outPath = str(flags, "out", ".wiring/board.json") ?? ".wiring/board.json";
@@ -113,14 +119,18 @@ export function main(argv) {
     case "validate": {
       if (!pos[0]) { process.stderr.write("usage: wiring-board validate <board.json> [--config wiring.config.json] [--strict]\n"); return 2; }
       /** @type {Issue[]} */
-      const issues = [...validateBoard(readJson(pos[0]))];
+      const issues = [...validateBoard(readJson(pos[0]), { root: str(flags, "root") })];
       const cfg = str(flags, "config");
       if (cfg) issues.push(...validateConfig(readJson(cfg)));
+      const ov = str(flags, "overlay");
+      if (ov) issues.push(...validateOverlay(readJson(ov)));
       return printIssues(issues, !!flags.strict);
     }
     case "report": {
       if (!pos[0]) { process.stderr.write("usage: wiring-board report <board.json>\n"); return 2; }
-      process.stdout.write(report(readJson(pos[0]), { limit: Number(str(flags, "limit", "25")) }));
+      const limit = Number(str(flags, "limit", "25"));
+      if (!Number.isInteger(limit) || limit < 1) { process.stderr.write("--limit must be a positive integer\n"); return 2; }
+      process.stdout.write(report(readJson(pos[0]), { limit }));
       return 0;
     }
     case "query": {
@@ -132,7 +142,7 @@ export function main(argv) {
       if (!pos[0] || !pos[1]) { process.stderr.write("usage: wiring-board diff <before.json> <after.json> [--fail]\n"); return 2; }
       const d = diff(readJson(pos[0]), readJson(pos[1]));
       process.stdout.write(JSON.stringify(d, null, 2) + "\n");
-      return flags.fail && d.changed ? 1 : 0;
+      return flags.fail && d.drift ? 1 : 0;
     }
     case "render": {
       if (!pos[0]) { process.stderr.write("usage: wiring-board render <board.json> [--out wiring-board.html]\n"); return 2; }
@@ -153,10 +163,13 @@ export function main(argv) {
       const graph = extract(config, { cwd: dirname(resolve(cfgPath)) });
       write(join(dir, "graph.json"), JSON.stringify(graph, null, 2) + "\n");
       const ovPath = str(flags, "overlay", join(dir, "overlay.json")) ?? join(dir, "overlay.json");
-      const board = build(graph, existsSync(ovPath) ? readJson(ovPath) : {});
+      const overlay = existsSync(ovPath) ? readJson(ovPath) : {};
+      const ovIssues = validateOverlay(overlay);
+      if (ovIssues.some((i) => i.level === "error")) return printIssues(ovIssues, false);
+      const board = build(graph, overlay);
       write(join(dir, "board.json"), JSON.stringify(board, null, 2) + "\n");
       write(join(dir, "report.md"), report(board));
-      const issues = validateBoard(board);
+      const issues = validateBoard(board, { root: dirname(resolve(cfgPath)) + "/" + (config.root ?? ".") });
       if (!issues.some((i) => i.level === "error")) write(join(dir, "wiring-board.html"), render(board));
       process.stdout.write(`wrote ${dir}/graph.json, board.json, report.md${issues.some((i) => i.level === "error") ? "" : ", wiring-board.html"}: ${board.nodes.length} names, ${board.edges.length} edges, ${board.unresolved.length} unresolved, ${board.findings.length} findings\n`);
       return printIssues(issues, !!flags.strict);

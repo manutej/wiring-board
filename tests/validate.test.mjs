@@ -86,3 +86,42 @@ test("the law ontology is two levels deep and every law has a sentence", () => {
     assert.match(k, /^L-/); assert.ok(v.length > 10);
   }
 });
+
+test("laws added after review: intentional flag, distinct P1 anchors, duplicates, layerOrder, joins", () => {
+  const b = structuredClone(board);
+  const intent = b.findings.find((f) => f.verdict === "INTENTIONAL"); delete intent.intentional;
+  const p1 = b.findings.find((f) => f.id === "CW-01"); p1.anchors = [p1.anchors[0], p1.anchors[0]];
+  b.dimensions.push(structuredClone(b.dimensions[0]));
+  b.joins.push(structuredClone(b.joins[0]));
+  b.meta.layerOrder = ["doc", "doc", "ghost"];
+  b.unresolved.push({ join: "nope", anchor: "a.js:1", target: "x", reason: "y" });
+  const l = laws(validateBoard(b));
+  for (const law of ["L-find-4 intentional agrees", "L-find-1 P1 has two anchors", "G1 unique ids", "G2 closed references"]) assert.ok(l.includes(law), law);
+});
+
+test("evidence anchors obey the anchor rules; command evidence is allowed", () => {
+  const b = structuredClone(board);
+  const item = b.findings.find((f) => f.id === "CW-01").evidence.left.items[0];
+  item.anchor = "/etc/passwd:1";
+  assert.ok(laws(validateBoard(b)).includes("S0 schema"));
+  item.anchor = "a\\..\\..\\b:1";
+  assert.ok(laws(validateBoard(b)).includes("S0 schema"));
+  delete item.anchor; item.command = "grep -rnw near clicker/";
+  assert.ok(!laws(validateBoard(b)).includes("S0 schema"));
+});
+
+test("overlay typos are rejected; prototype keys do not bypass the schema", async () => {
+  const { validateOverlay } = await import("../skills/wiring-board/scripts/lib/validate.mjs");
+  assert.deepEqual(validateOverlay(overlay), []);
+  assert.ok(validateOverlay({ findngs: [] }).some((i) => /unexpected property "findngs"/.test(i.message)));
+  const proto = JSON.parse('{"constructor": 1, "toString": 2}');
+  assert.ok(validateOverlay(proto).length >= 2);
+});
+
+test("G6: with a root, anchors naming missing files warn", () => {
+  const b = structuredClone(board);
+  b.findings[0].anchors.push("no/such/file.go:3");
+  const issues = validateBoard(b, { root: TOY });
+  assert.ok(issues.some((i) => i.law === "G6 anchors exist" && /no\/such\/file.go/.test(i.message)));
+  assert.equal(validateBoard(board, { root: TOY }).length, 0);
+});

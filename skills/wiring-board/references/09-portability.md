@@ -51,8 +51,9 @@ A Copilot custom agent definition is included at `.github/agents/wiring-board.ag
 - run: node .agents/skills/wiring-board/scripts/wiring-board.mjs diff .wiring/graph.json .wiring/graph.new.json --fail
 ```
 
-The diff fails when a name disappears, an edge is lost, or a name becomes newly orphaned. Commit the new
-graph when the change is intended.
+The diff fails on drift: a name disappears, an edge is lost, a name becomes newly orphaned, or a new
+unresolved reference appears. Added names and edges are reported but do not fail. Commit the new graph
+when the change is intended. Set `SOURCE_DATE_EPOCH` to make committed outputs byte-identical.
 
 ## Manual mode (no Node, or scripts blocked)
 
@@ -62,7 +63,7 @@ graph when the change is intended.
    (`id = layer:name`), `edges`, `joins` (type `manual` with stats you counted), `unresolved`,
    `extraction` (files and lines you read), then `meta`, `findings`, `glue`.
 4. Render: open `assets/board-template.html`, replace `__TITLE__` with the title and `__BOARD_JSON__` with
-   the JSON, having replaced every `<` with `<`. Open it in a browser.
+   the JSON, having replaced every `<` with the six characters `\u003c` (otherwise a `</script>` inside any string ends the data block). Open it in a browser.
 5. Check the laws in `02-board-contract.md` by hand: ids unique, references closed, anchors relative, P1s
    two-sided and confirmed.
 

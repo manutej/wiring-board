@@ -24,7 +24,11 @@ test("globs: **, *, ?, braces, classes", () => {
   assert.ok(m("src/**/*.js", "src/x/y/a.js"));
   assert.ok(!m("src/**/*.js", "lib/a.js"));
   assert.ok(m("**/*.{ts,js}", "a/b.ts") && m("**/*.{ts,js}", "b.js"));
-  assert.ok(!m("*.js", "a/b.js"));
+  assert.ok(m("*.js", "a/b.js"), "a glob without '/' matches at any depth (gitignore style)");
+  assert.ok(m("build", "a/build/x.js") && !m("build", "builder/x.js"));
+  assert.ok(!m("src/*.js", "src/a/b.js"));
+  assert.ok(!m("file[!0-9].txt", "file/.txt"), "negated class never matches '/'");
+  assert.ok(m("{a,b", "{a,b") && m("[ab", "[ab"), "unbalanced braces and brackets are literal");
   assert.ok(m("a?.md", "ab.md") && !m("a?.md", "a/.md"));
   assert.ok(m("file[0-9].txt", "file3.txt") && !m("file[!0-9].txt", "file3.txt"));
   assert.ok(m("**/node_modules/**", "node_modules/x") && m("**/node_modules/**", "a/node_modules/x/y"));
@@ -45,6 +49,9 @@ test("cells: code spans win, placeholders and flags drop, italics are prose", ()
   assert.deepEqual(cellCandidates("`a.b` / `a.c`", []), ["a.b", "a.c"]);
   assert.deepEqual(cellCandidates("*client-side event*", []), []);
   assert.deepEqual(cellCandidates("page.go(url)", []), ["page.go"]);
+  assert.deepEqual(cellCandidates("`__init__`", []), ["__init__"]);
+  assert.deepEqual(cellCandidates("a.b(c(d))", []), ["a.b"]);
+  assert.deepEqual(cellCandidates("_prose here_", []), []);
 });
 
 test("extract: names per layer on the toy repo", () => {
@@ -106,8 +113,48 @@ test("report, query and diff read like a person would want", () => {
   const smaller = { ...graph, nodes: graph.nodes.filter((n) => n.id !== "cli:archive"), edges: graph.edges.filter((e) => e.to !== "mcp:notes_add") };
   const d = diff(graph, smaller);
   assert.deepEqual(d.removed, ["cli:archive"]);
+  assert.equal(d.drift, true);
+  const grown = { ...graph, nodes: [...graph.nodes, { id: "cli:new", layer: "cli", name: "new", anchor: "cli/index.js:1" }] };
+  const dg = diff(graph, grown);
+  assert.equal(dg.changed, true); assert.equal(dg.drift, true, "a new orphan is drift");
+  const moreMiss = { ...graph, unresolved: [...graph.unresolved, { join: "cli>mcp", anchor: "cli/index.js:2", target: "x", reason: "r" }] };
+  assert.deepEqual(diff(graph, moreMiss).newUnresolved.length, 1);
+  assert.equal(diff(graph, moreMiss).drift, true);
   assert.ok(d.lostEdges.some((x) => x.startsWith("cli:add → mcp:notes_add")));
   assert.ok(d.newlyIsolated.length === 0 || d.newlyIsolated.every((x) => typeof x === "string"));
   assert.equal(d.changed, true);
   assert.equal(diff(graph, graph).changed, false);
+});
+
+test("CRLF line endings give identical names, anchors, edges and misses", async () => {
+  const { cpSync, mkdtempSync, readdirSync, statSync, readFileSync: rf, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "wb-crlf-"));
+  cpSync(TOY, dir, { recursive: true });
+  const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? (f === ".wiring" ? [] : walk(p)) : [p]; });
+  for (const p of walk(dir)) if (!p.endsWith(".json")) writeFileSync(p, rf(p, "utf8").replace(/\n/g, "\r\n"));
+  const g2 = extract(config, { cwd: dir });
+  const key = (g) => JSON.stringify([g.nodes.map((n) => [n.id, n.anchor]), g.edges, g.unresolved]);
+  assert.equal(key(g2), key(graph));
+});
+
+test("markdown tables keep inner underscores and skip fenced code", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "wb-md-"));
+  writeFileSync(join(dir, "api.md"), "| **tool_name** | MCP |\n|---|---|\n| `notes_add` | `notes_add` |\n| *Plain row* | — |\n\n```\n| Fake | MCP |\n|---|---|\n| fenced | x |\n```\n");
+  writeFileSync(join(dir, "s.ts"), "registerTool(\"notes_add\")\n");
+  const g = extract({ layers: [
+    { id: "doc", label: "D", kind: "doc", extract: [{ type: "markdown-table", include: ["*.md"], nameColumn: "tool_name", cells: { mcp: "MCP" } }] },
+    { id: "mcp", label: "M", extract: [{ type: "regex", include: ["*.ts"], pattern: "registerTool\\(\"(\\w+)\"", name: "$1" }] }],
+    joins: [{ id: "d", type: "cells", from: "doc", to: "mcp" }] }, { cwd: dir });
+  assert.deepEqual(g.nodes.filter((n) => n.layer === "doc").map((n) => n.name).sort(), ["Plain row", "notes_add"]);
+  assert.equal(g.edges.length, 1);
+});
+
+test("templates expand once: captured text containing $1 stays literal", async () => {
+  const { expand } = await import("../skills/wiring-board/scripts/lib/fsutil.mjs");
+  const m = "x".match(/(x)/);
+  m[1] = "cost$1${file}";
+  assert.equal(expand("$1", m, "a.js"), "cost$1${file}");
 });

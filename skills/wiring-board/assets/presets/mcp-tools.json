@@ -1,12 +1,53 @@
 {
   "id": "mcp-tools",
-  "description": "MCP servers: TypeScript `server.tool(...)` / `registerTool(...)` names and Python `@mcp.tool` functions.",
-  "detect": { "include": ["**/*.{ts,js,mjs,py}"], "contains": "registerTool(|server.tool(|@mcp.tool" },
+  "description": "MCP servers: TypeScript `server.tool(...)` / `registerTool(...)` names; Python `@mcp.tool` functions, or the explicit `name=` / first-argument name when given.",
+  "detect": {
+    "include": [
+      "**/*.{ts,js,mjs,py}"
+    ],
+    "contains": "registerTool(|server.tool(|@mcp.tool"
+  },
   "layers": [
-    { "id": "mcp", "label": "MCP tools", "kind": "interface", "source": "tool registration literals",
+    {
+      "id": "mcp",
+      "label": "MCP tools",
+      "kind": "interface",
+      "source": "tool registration literals",
       "extract": [
-        { "type": "regex", "include": ["**/*.{ts,js,mjs}"], "exclude": ["**/*.test.*"], "pattern": "(?:registerTool|\\.tool)\\(\\s*['\"`]([A-Za-z][\\w.-]*)['\"`]", "name": "$1" },
-        { "type": "regex", "include": ["**/*.py"], "exclude": ["**/test_*.py"], "pattern": "@\\w+\\.tool\\([^)]*\\)\\s*\\n(?:\\s*@[^\\n]*\\n)*\\s*(?:async\\s+)?def\\s+(\\w+)", "name": "$1" }
-      ] }
+        {
+          "type": "regex",
+          "include": [
+            "**/*.{ts,js,mjs}"
+          ],
+          "exclude": [
+            "**/*.test.*"
+          ],
+          "pattern": "(?:registerTool|\\.tool)\\(\\s*['\"`]([A-Za-z][\\w.-]*)['\"`]",
+          "name": "$1"
+        },
+        {
+          "type": "regex",
+          "include": [
+            "**/*.py"
+          ],
+          "exclude": [
+            "**/test_*.py"
+          ],
+          "pattern": "@\\w+\\.tool\\(\\s*(?:name\\s*=\\s*)?['\"]([\\w.-]+)['\"]",
+          "name": "$1"
+        },
+        {
+          "type": "regex",
+          "include": [
+            "**/*.py"
+          ],
+          "exclude": [
+            "**/test_*.py"
+          ],
+          "pattern": "@\\w+\\.tool(?:\\((?!\\s*['\"])(?![^)]*\\bname\\s*=)(?:[^()]|\\([^()]*\\))*\\))?[ \\t]*\\r?\\n(?:[ \\t]*@[^\\n]*\\n)*[ \\t]*(?:async[ \\t]+)?def[ \\t]+(\\w+)",
+          "name": "$1"
+        }
+      ]
+    }
   ]
 }

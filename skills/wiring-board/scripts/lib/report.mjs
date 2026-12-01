@@ -86,18 +86,23 @@ export function query(g, q) {
 }
 
 /**
- * Compare two graphs: names added/removed per layer and edges lost. For drift gates in CI.
+ * Compare two graphs. `drift` is what a CI gate should fail on: a name removed, an edge lost, a name
+ * newly orphaned, or a new unresolved reference. Added names and edges are reported but are not drift.
  * @param {Graph} before @param {Graph} after
  */
 export function diff(before, after) {
   const ids = (/** @type {Graph} */ g) => new Set(g.nodes.map((n) => n.id));
   const ek = (/** @type {Graph} */ g) => new Set(g.edges.map((e) => `${e.from} → ${e.to} (${e.kind})`));
-  const b = ids(before), a = ids(after), be = ek(before), ae = ek(after);
+  const uk = (/** @type {Graph} */ g) => new Set((g.unresolved ?? []).map((u) => `${u.join} ${u.target} (${u.reason})`));
+  const b = ids(before), a = ids(after), be = ek(before), ae = ek(after), bu = uk(before), au = uk(after);
   const added = [...a].filter((x) => !b.has(x));
   const removed = [...b].filter((x) => !a.has(x));
   const lostEdges = [...be].filter((x) => !ae.has(x));
   const newEdges = [...ae].filter((x) => !be.has(x));
+  const newUnresolved = [...au].filter((x) => !bu.has(x));
+  const fixedUnresolved = [...bu].filter((x) => !au.has(x));
   const isoB = new Set(analyze(before).isolated.map((n) => n.id));
   const newlyIsolated = analyze(after).isolated.map((n) => n.id).filter((id) => !isoB.has(id));
-  return { added, removed, lostEdges, newEdges, newlyIsolated, changed: added.length + removed.length + lostEdges.length + newlyIsolated.length > 0 };
+  const drift = removed.length + lostEdges.length + newlyIsolated.length + newUnresolved.length > 0;
+  return { added, removed, newEdges, lostEdges, newlyIsolated, newUnresolved, fixedUnresolved, drift, changed: drift || added.length + newEdges.length + fixedUnresolved.length > 0 };
 }

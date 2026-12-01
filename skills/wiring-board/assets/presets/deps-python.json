@@ -1,15 +1,53 @@
 {
   "id": "deps-python",
-  "description": "Python file-level dependency tree: one node per module file, depends-edges for local `import x` / `from x import y` (absolute and relative).",
-  "detect": { "include": ["**/*.py"], "contains": "import " },
+  "description": "Python file-level dependency tree: one node per module file, depends-edges for local `import x`, `from x import y` (to the submodule y.py when it exists) and relative imports; `src/` layouts resolve. Import lines inside docstrings are matched too.",
+  "detect": {
+    "include": [
+      "**/*.py"
+    ],
+    "contains": "import "
+  },
   "layers": [
-    { "id": "pyfiles", "label": "Python modules", "kind": "filesystem", "source": "source files",
-      "extract": [ { "type": "files", "include": ["**/*.py"] } ] }
+    {
+      "id": "pyfiles",
+      "label": "Python modules",
+      "kind": "filesystem",
+      "source": "source files",
+      "extract": [
+        {
+          "type": "files",
+          "include": [
+            "**/*.py"
+          ]
+        }
+      ]
+    }
   ],
   "joins": [
-    { "id": "py-imports", "type": "import", "from": "pyfiles", "to": "pyfiles", "kind": "depends", "description": "local imports, dotted paths resolved against the repo",
-      "include": ["**/*.py"], "dotted": true,
-      "pattern": "^\\s*(?:from\\s+([.\\w]+)\\s+import\\b|import\\s+([\\w.]+))",
-      "target": "$1$2", "extensions": [".py", ""], "indexFiles": ["__init__"] }
+    {
+      "id": "py-imports",
+      "type": "import",
+      "from": "pyfiles",
+      "to": "pyfiles",
+      "kind": "depends",
+      "description": "local imports, dotted paths resolved against the repo",
+      "include": [
+        "**/*.py"
+      ],
+      "dotted": true,
+      "pattern": "^[ \\t]*(?:from[ \\t]+([.\\w]+)[ \\t]+import[ \\t]+\\(?([\\w, \\t]+)|import[ \\t]+([\\w.]+))",
+      "target": "$1$3",
+      "extensions": [
+        ".py",
+        ""
+      ],
+      "indexFiles": [
+        "__init__"
+      ],
+      "members": "$2",
+      "sourceRoots": [
+        "src"
+      ]
+    }
   ]
 }

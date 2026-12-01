@@ -1,12 +1,63 @@
 {
   "id": "cli-python",
-  "description": "Python CLI built with click/typer (decorated functions, dashes as in click) or argparse sub-parsers.",
-  "detect": { "include": ["**/*.py"], "contains": "add_parser(|.command(" },
+  "description": "Python CLI built with click/typer (explicit names, or function names with `_` turned into `-` as click and typer do) or argparse sub-parsers.",
+  "detect": {
+    "include": [
+      "**/*.py"
+    ],
+    "contains": "add_parser(|.command("
+  },
   "layers": [
-    { "id": "cli", "label": "CLI commands", "kind": "interface", "source": "click/typer command functions and argparse add_parser literals",
+    {
+      "id": "cli",
+      "label": "CLI commands",
+      "kind": "interface",
+      "source": "click/typer command functions and argparse add_parser literals",
       "extract": [
-        { "type": "regex", "include": ["**/*.py"], "exclude": ["**/test_*.py", "**/*_test.py"], "pattern": "@\\w+(?:\\.\\w+)*\\.command\\([^)]*\\)\\s*\\n(?:\\s*@[^\\n]*\\n)*\\s*(?:async\\s+)?def\\s+(\\w+)", "name": "$1" },
-        { "type": "regex", "include": ["**/*.py"], "exclude": ["**/test_*.py", "**/*_test.py"], "pattern": "add_parser\\(\\s*['\"]([\\w-]+)", "name": "$1" }
-      ] }
+        {
+          "type": "regex",
+          "include": [
+            "**/*.py"
+          ],
+          "exclude": [
+            "**/test_*.py",
+            "**/*_test.py"
+          ],
+          "pattern": "@\\w+(?:\\.\\w+)*\\.command\\(\\s*(?:name\\s*=\\s*)?['\"]([\\w-]+)['\"]",
+          "name": "$1"
+        },
+        {
+          "type": "regex",
+          "include": [
+            "**/*.py"
+          ],
+          "exclude": [
+            "**/test_*.py",
+            "**/*_test.py"
+          ],
+          "pattern": "@\\w+(?:\\.\\w+)*\\.command\\((?!\\s*['\"])(?![^)]*\\bname\\s*=)(?:[^()]|\\([^()]*\\))*\\)[ \\t]*\\r?\\n(?:[ \\t]*@[^\\n]*\\n)*[ \\t]*(?:async[ \\t]+)?def[ \\t]+(\\w+)",
+          "name": "$1",
+          "normalize": [
+            {
+              "op": "replace",
+              "pattern": "_",
+              "with": "-"
+            }
+          ]
+        },
+        {
+          "type": "regex",
+          "include": [
+            "**/*.py"
+          ],
+          "exclude": [
+            "**/test_*.py",
+            "**/*_test.py"
+          ],
+          "pattern": "add_parser\\(\\s*['\"]([\\w-]+)",
+          "name": "$1"
+        }
+      ]
+    }
   ]
 }

@@ -1,15 +1,54 @@
 {
   "id": "deps-go",
   "description": "Go package dependency tree: one node per package directory, depends-edges for imports under this module's path (set rootPrefixes to your go.mod module path + '/'; `init` does this for you).",
-  "detect": { "include": ["**/go.mod"], "contains": "module " },
+  "detect": {
+    "include": [
+      "**/go.mod"
+    ],
+    "contains": "module "
+  },
   "layers": [
-    { "id": "gopkgs", "label": "Go packages", "kind": "filesystem", "source": "directories holding .go files",
-      "extract": [ { "type": "files", "include": ["**/*.go"], "exclude": ["**/*_test.go"], "nameAs": "dir" } ] }
+    {
+      "id": "gopkgs",
+      "label": "Go packages",
+      "kind": "filesystem",
+      "source": "directories holding .go files",
+      "extract": [
+        {
+          "type": "files",
+          "include": [
+            "**/*.go"
+          ],
+          "exclude": [
+            "**/*_test.go"
+          ],
+          "nameAs": "dir"
+        }
+      ]
+    }
   ],
   "joins": [
-    { "id": "go-imports", "type": "import", "from": "gopkgs", "to": "gopkgs", "kind": "depends", "description": "imports under the module path",
-      "include": ["**/*.go"], "exclude": ["**/*_test.go"],
-      "pattern": "^(?:import\\s+|\\s+)(?:[\\w.]+\\s+)?\"([\\w.\\-/]+)\"\\s*$",
-      "target": "$1", "rootPrefixes": ["MODULE_PATH/"], "extensions": [""] }
+    {
+      "id": "go-imports",
+      "type": "import",
+      "from": "gopkgs",
+      "to": "gopkgs",
+      "kind": "depends",
+      "description": "imports under the module path",
+      "include": [
+        "**/*.go"
+      ],
+      "exclude": [
+        "**/*_test.go"
+      ],
+      "pattern": "^(?:import[ \\t]+|[ \\t]+)(?:[\\w.]+[ \\t]+)?\"([\\w.\\-/]+)\"[ \\t]*$",
+      "target": "$1",
+      "rootPrefixes": [
+        "MODULE_PATH/"
+      ],
+      "extensions": [
+        ""
+      ]
+    }
   ]
 }

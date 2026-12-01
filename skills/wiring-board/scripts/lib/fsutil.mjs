@@ -3,46 +3,53 @@ import { readdirSync, readFileSync, statSync, openSync, readSync, closeSync } fr
 import { join, relative, sep, posix } from "node:path";
 
 export const DEFAULT_EXCLUDE = [
-  ".git/**", "**/node_modules/**", "**/.venv/**", "**/__pycache__/**",
+  "**/.git/**", "**/node_modules/**", "**/.venv/**", "**/__pycache__/**",
   "**/.wiring/**", "**/.next/**", "**/.turbo/**",
 ];
 
 /**
  * Convert a glob to an anchored RegExp over forward-slash relative paths.
- * Supports `**`, `*`, `?`, `{a,b}` and `[...]` classes.
+ * Supports `**`, `*`, `?`, `{a,b}` and `[...]` / `[!...]` classes. Unbalanced `{` or `[` are literal.
+ * A glob with no `/` matches a file or directory of that name at any depth (gitignore style),
+ * so `build` excludes every `build/` folder and `Makefile` finds every Makefile.
  * @param {string} glob
  * @returns {RegExp}
  */
 export function globToRegExp(glob) {
+  /** @param {string} c */
+  const lit = (c) => c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   let re = "";
   let i = 0;
   let braceDepth = 0;
+  // count closing braces available so an unbalanced `{` stays literal
+  let closers = (glob.match(/\}/g) || []).length;
   while (i < glob.length) {
     const c = glob[i];
     if (c === "*") {
       if (glob[i + 1] === "*") {
-        // `**/` matches zero or more directories; a trailing `**` matches anything
         if (glob[i + 2] === "/") { re += "(?:.*/)?"; i += 3; continue; }
         re += ".*"; i += 2; continue;
       }
       re += "[^/]*"; i += 1; continue;
     }
     if (c === "?") { re += "[^/]"; i += 1; continue; }
-    if (c === "{") { braceDepth += 1; re += "(?:"; i += 1; continue; }
-    if (c === "}" && braceDepth > 0) { braceDepth -= 1; re += ")"; i += 1; continue; }
+    if (c === "{" && closers > braceDepth) { braceDepth += 1; re += "(?:"; i += 1; continue; }
+    if (c === "}" && braceDepth > 0) { braceDepth -= 1; closers -= 1; re += ")"; i += 1; continue; }
     if (c === "," && braceDepth > 0) { re += "|"; i += 1; continue; }
     if (c === "[") {
-      const end = glob.indexOf("]", i + 1);
+      const end = glob.indexOf("]", i + 2);
       if (end > i) {
-        let cls = glob.slice(i + 1, end);
-        if (cls.startsWith("!")) cls = "^" + cls.slice(1);
-        re += "[" + cls.replace(/\\/g, "\\\\") + "]";
+        let cls = glob.slice(i + 1, end).replace(/\\/g, "\\\\");
+        if (cls.startsWith("!") || cls.startsWith("^")) cls = "^/" + cls.slice(1);
+        re += "[" + cls + "]";
         i = end + 1; continue;
       }
     }
-    re += c.replace(/[.+^$()|\\\]]/g, "\\$&");
+    re += lit(c);
     i += 1;
   }
+  if (braceDepth > 0) return new RegExp("^" + lit(glob) + "$");
+  if (!glob.includes("/")) return new RegExp("^(?:.*/)?" + re + "(?:/.*)?$");
   return new RegExp("^" + re + "$");
 }
 
@@ -177,10 +184,12 @@ export function expand(tpl, m, rel) {
   const base = rel.split("/").pop() ?? rel;
   const stem = base.replace(/\.[^.]+$/, "");
   const dir = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : ".";
-  return tpl
-    .replace(/\$\{(file|stem|dir|base)\}/g, (_, k) => (k === "file" ? rel : k === "stem" ? stem : k === "dir" ? dir : base))
-    .replace(/\$<([A-Za-z_][A-Za-z0-9_]*)>/g, (_, g) => (m && m.groups && m.groups[g]) || "")
-    .replace(/\$(\d)/g, (_, d) => (m && m[Number(d)]) || "");
+  // one pass, so text captured from a file is never re-expanded
+  return tpl.replace(/\$\{(file|stem|dir|base)\}|\$<([A-Za-z_][A-Za-z0-9_]*)>|\$(\d)/g, (_, k, g, d) => {
+    if (k) return k === "file" ? rel : k === "stem" ? stem : k === "dir" ? dir : base;
+    if (g) return (m && m.groups && m.groups[g]) || "";
+    return (m && m[Number(d)]) || "";
+  });
 }
 
 /**
@@ -191,4 +200,14 @@ export function compile(pattern, flags) {
   let f = flags ?? "gm";
   if (!f.includes("g")) f += "g";
   return new RegExp(pattern, f);
+}
+
+/**
+ * Offset of a match's first non-whitespace character, so a pattern that starts with `^\s*`
+ * (which can swallow preceding blank lines) still anchors on the line that holds the name.
+ * @param {RegExpMatchArray} m
+ */
+export function matchOffset(m) {
+  const lead = (m[0].match(/^\s*/) || [""])[0].length;
+  return (m.index ?? 0) + (lead < m[0].length ? lead : 0);
 }

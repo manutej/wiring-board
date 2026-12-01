@@ -97,10 +97,10 @@ flowchart LR
 | `presets` | list the tested extractor presets |
 | `extract --config <file> [--out]` | run extractors and joins → `graph.json` |
 | `build --graph <g> [--overlay <o>] [--out]` | merge graph + overlay → `board.json`, then validate |
-| `validate <board> [--config <c>] [--strict]` | schema + law ontology |
+| `validate <board> [--config <c>] [--overlay <o>] [--root <repo>] [--strict]` | schema + law ontology; `--root` checks anchored files exist |
 | `report <board> [--limit 25]` | markdown summary for people and agents |
 | `query <board> <name>` | one name's restatement chain with anchors |
-| `diff <before> <after> [--fail]` | drift gate for CI |
+| `diff <before> <after> [--fail]` | drift gate for CI: fails on removed names, lost edges, new orphans, new unresolved |
 | `render <board> [--out] [--template]` | self-contained HTML board |
 | `all --config <file> [--overlay] [--out-dir]` | everything above in one go |
 
@@ -119,14 +119,14 @@ flowchart LR
 9. [Portability](skills/wiring-board/references/09-portability.md): install paths, AGENTS.md, CI, manual mode
 10. [Worked examples](skills/wiring-board/references/10-worked-examples.md), [glossary](skills/wiring-board/references/glossary.md)
 
-The contract is JSON Schema 2020-12: [`board.schema.json`](skills/wiring-board/schemas/board.schema.json),
-[`config.schema.json`](skills/wiring-board/schemas/config.schema.json).
+The contract is JSON Schema 2020-12: [`config.schema.json`](skills/wiring-board/schemas/config.schema.json),
+[`overlay.schema.json`](skills/wiring-board/schemas/overlay.schema.json), [`board.schema.json`](skills/wiring-board/schemas/board.schema.json).
 
 ## Development
 
 ```bash
 npm install          # dev only: typescript, jsdom, @types/node
-npm run check        # strict typecheck (JSDoc), 44 tests incl. a real-DOM render test, example build
+npm run check        # strict typecheck (JSDoc), 57 tests incl. real-DOM render and injection tests, example build
 ```
 
 The engine is plain ES modules with JSDoc types checked by `tsc --strict`; no build step, no runtime

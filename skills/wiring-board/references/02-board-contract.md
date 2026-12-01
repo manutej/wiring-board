@@ -1,6 +1,6 @@
 # 02 · The board contract
 
-Three JSON documents, one schema family (`schemas/board.schema.json`, `schemas/config.schema.json`).
+Three JSON documents, one schema family (`schemas/config.schema.json`, `schemas/overlay.schema.json`, `schemas/board.schema.json`).
 
 ```
 wiring.config.json ──extract──▶ .wiring/graph.json ─┐
@@ -11,7 +11,8 @@ wiring.config.json ──extract──▶ .wiring/graph.json ─┐
 - **config**: layers, extractors and joins. Written by hand or by `init`. Versioned with the repo.
 - **graph**: what the extractors found. Machine-written, reproducible (identical apart from `generatedAt`).
 - **overlay**: what people and agents add: `meta`, `dimensions`, `findings`, `glue`, `spotlights`, and
-  optional hand-verified `edges`. The only file reviewers edit.
+  optional hand-verified `edges` (each with an anchor). The only file reviewers edit. Validated against
+  `overlay.schema.json` before every build; unknown keys are errors.
 - **board**: graph + overlay, with findings attached to nodes. What the renderer and validators read.
 
 ## graph.json
@@ -67,6 +68,9 @@ Duplicate names on one layer collapse into one node; the extra places go to `als
 }
 ```
 
+An evidence item has an `anchor` (a line in a file) or a `command` (for evidence that is a command's output,
+such as a grep that finds nothing), plus the verbatim `quote`.
+
 `spotlights` defaults to every P1 finding with `evidence`. Findings attach to nodes by explicit `nodes`
 ids and by any anchor equal to a node's anchor.
 
@@ -92,7 +96,8 @@ explained in `meta.method`.
 | G2 closed references | Every edge endpoint, node layer, spotlight, glue finding and node finding refers to something that exists. |
 | G3 derived counts | No count is stored that the renderer can derive; `meta.stats` only carries counts the graph cannot know. (Review law.) |
 | G4 repo-relative anchors | Every anchor is repo-relative: no absolute path, no `..`. (Schema pattern.) |
-| G5 one subject | One repository at one commit; `subject.commit` is set whenever `subject.repo` is. |
+| G5 one subject | One repository at one commit; `subject.commit` is set whenever `subject.repo` is. (Warning.) |
+| G6 anchors exist | With `validate --root <repo>` (and always in `all`), every anchored file exists. (Warning.) |
 
 ### Local laws (per element)
 
@@ -103,15 +108,19 @@ explained in `meta.method`.
 | node | L-node-2 anchored | Anchors carry a line, except file/directory nodes. |
 | edge | L-edge-1 no loops | No edge joins a node to itself. |
 | edge | L-edge-2 known join | `edge.join` names a join in `joins[]`. |
-| finding | L-find-1 P1 has two anchors | One per side of the break. |
+| finding | L-find-1 P1 has two anchors | Two distinct anchors, one per side of the break. |
 | finding | L-find-2 P1 is confirmed | CONFIRMED by a second agent, or quotes for both sides. |
 | finding | L-find-3 reproducible | Every non-intentional finding has a repro command. |
-| finding | L-find-4 intentional agrees | INTENTIONAL implies `intentional: true`. |
+| finding | L-find-4 intentional agrees | INTENTIONAL requires `intentional: true`. |
 | finding | L-find-5 refuted is dropped | REFUTED findings never reach a published board. |
 | finding | L-find-6 known dimension | The dimension is declared when `dimensions[]` is non-empty. |
 | glue | L-glue-1 layers exist | Glue rows name real layers. |
 
+G1 covers layers, nodes, joins, dimensions, findings and `meta.layerOrder`; G2 covers edges, node layers,
+join endpoints, unresolved entries, layerOrder, spotlights, glue rows and finding node ids.
 Schema conformance (S0) and regex compilation (S1) are checked first.
+
+`generatedAt` honours `SOURCE_DATE_EPOCH`, so a pinned run is byte-identical.
 
 ## Versioning
 

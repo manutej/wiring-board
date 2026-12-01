@@ -95,3 +95,28 @@ test("a bare graph (no overlay) renders with empty-state sections", () => {
   assert.match(doc.getElementById("findings").textContent, /No findings yet/);
   assert.match(doc.getElementById("gluewrap").textContent, /No glue matrix yet/);
 });
+
+test("hostile enums and odd layer ids cannot break or inject (hand-made boards)", () => {
+  const b = structuredClone(board);
+  b.findings[0].severity = "<img src=x onerror=window.__p=1>";
+  b.findings[1].kind = "<img src=x onerror=window.__p=2>";
+  b.layers[0].color = "red;background:url(x)";
+  b.layers.push({ id: "constructor", label: "ctor" });
+  b.nodes.push({ id: "constructor:x", layer: "constructor", name: "x", anchor: "a.js:1" });
+  b.edges.push({ from: "constructor:x", to: b.nodes[0].id, kind: "restates" });
+  const { dom, doc, errors } = load(b);
+  assert.deepEqual(errors, []);
+  assert.equal(dom.window.__p, undefined);
+  assert.equal(doc.querySelectorAll("img").length, 0);
+  const dot = [...doc.querySelectorAll("#dots circle")].find((c) => c.__id === "constructor:x");
+  dot.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+  assert.match(doc.getElementById("panel").textContent, /restated in/);
+});
+
+test("a title containing a placeholder is inert", () => {
+  const b = structuredClone(board);
+  b.meta.title = "__BOARD_JSON__ and __TITLE__";
+  const { doc, errors } = load(b);
+  assert.deepEqual(errors, []);
+  assert.equal(doc.getElementById("title").textContent, "__BOARD_JSON__ and __TITLE__");
+});

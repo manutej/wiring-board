@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="generator" content="wiring-board">
 <title>__TITLE__</title>
 <style>
@@ -172,13 +172,20 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
   var scrollTo = function (el) { if (el && el.scrollIntoView) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
   var fmt = function (n) { return Number(n).toLocaleString("en-US"); };
   var meta = B.meta || { title: B.title || "Wiring board" };
-  var FINDINGS = B.findings || [], GLUE = B.glue || [], DIMS = B.dimensions || [];
+  // enums are re-checked here so a hand-made board cannot smuggle markup through them
+  var pick = function (v, ok, d) { return ok.indexOf(v) >= 0 ? v : d; };
+  var FINDINGS = (B.findings || []).map(function (f) {
+    return Object.assign({}, f, { severity: pick(f.severity, ["P1", "P2", "P3"], "P3"), kind: pick(f.kind, ["break", "inconsistency", "risk", "unglued", "dead", "opportunity"], "risk"),
+      verdict: pick(f.verdict, ["CONFIRMED", "UNCERTAIN", "UNVERIFIED", "INTENTIONAL", "REFUTED"], "UNVERIFIED"), anchors: Array.isArray(f.anchors) ? f.anchors : [] });
+  });
+  var GLUE = B.glue || [], DIMS = B.dimensions || [];
+  var dict = function () { return Object.create(null); };
   var FBY = new Map(FINDINGS.map(function (f) { return [f.id, f]; }));
   var SEV = { P1: 0, P2: 1, P3: 2 };
 
   // ---------- theme ----------
   var root = document.documentElement;
-  if (meta.theme && meta.theme.accent) root.style.setProperty("--accent", meta.theme.accent);
+  if (meta.theme && /^#[0-9a-fA-F]{6}$/.test(String(meta.theme.accent || ""))) root.style.setProperty("--accent", meta.theme.accent);
   var themes = ["auto", "light", "dark"], ti = 0;
   try { var saved = localStorage.getItem("wiring-board-theme"); if (saved) ti = Math.max(0, themes.indexOf(saved)); } catch (e) {}
   var applyTheme = function () { var t = themes[ti]; if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t); $("theme").textContent = "theme: " + t; };
@@ -189,7 +196,8 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
   var order = (meta.layerOrder && meta.layerOrder.length ? meta.layerOrder : B.layers.map(function (l) { return l.id; }));
   var LAYERS = order.map(function (id) { return B.layers.find(function (l) { return l.id === id; }); }).filter(Boolean);
   B.layers.forEach(function (l) { if (LAYERS.indexOf(l) < 0) LAYERS.push(l); });
-  var LBY = new Map(LAYERS.map(function (l, i) { return [l.id, { layer: l, i: i, color: l.color || "var(--l" + (i % 10) + ")" }]; }));
+  var safeColor = function (c) { return /^#[0-9a-fA-F]{3,8}$/.test(String(c || "")) ? c : null; };
+  var LBY = new Map(LAYERS.map(function (l, i) { return [l.id, { layer: l, i: i, color: safeColor(l.color) || "var(--l" + (i % 10) + ")" }]; }));
   var N = new Map(B.nodes.map(function (n) { return [n.id, n]; }));
   var adj = new Map(B.nodes.map(function (n) { return [n.id, []]; }));
   B.edges.forEach(function (e) {
@@ -197,7 +205,7 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
     adj.get(e.from).push({ to: e.to, e: e, dir: "out" });
     adj.get(e.to).push({ to: e.from, e: e, dir: "in" });
   });
-  var byLayer = {}; LAYERS.forEach(function (l) { byLayer[l.id] = []; });
+  var byLayer = dict(); LAYERS.forEach(function (l) { byLayer[l.id] = []; });
   B.nodes.forEach(function (n) { (byLayer[n.layer] = byLayer[n.layer] || []).push(n); });
   var deg = function (n) { return adj.get(n.id).length; };
   var worst = function (n) { var w = "P9"; (n.findings || []).forEach(function (id) { var f = FBY.get(id); if (f && f.severity < w) w = f.severity; }); return w; };
@@ -227,7 +235,7 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
   // ---------- map layout ----------
   var maxPer = Math.max.apply(null, LAYERS.map(function (l) { return (byLayer[l.id] || []).length; }).concat([1]));
   // bigger dots for small boards, denser for large ones
-  var W = 1000, P = maxPer <= 40 ? 24 : maxPer <= 160 ? 17 : 13, R = P <= 13 ? 4.5 : P * 0.33, y = 6, boxes = {};
+  var W = 1000, P = maxPer <= 40 ? 24 : maxPer <= 160 ? 17 : 13, R = P <= 13 ? 4.5 : P * 0.33, y = 6, boxes = dict();
   LAYERS.forEach(function (l) {
     var ns = byLayer[l.id] || [];
     var perRow = Math.max(1, Math.floor((W - 24) / P));
@@ -272,7 +280,7 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
   var panel = $("panel"), links = $("links");
   var pathBetween = function (a, b) { var my = (a.cy + b.cy) / 2; if (Math.abs(a.cy - b.cy) < 2) my = a.cy - 24; return "M" + a.cx + " " + a.cy + " C " + a.cx + " " + my + ", " + b.cx + " " + my + ", " + b.cx + " " + b.cy; };
   var clearMarks = function () { DOT.forEach(function (d) { d.classList.remove("focus", "dim", "lit"); }); };
-  var findingLi = function (id) { var f = FBY.get(id); return f ? "<li><button class=\"idlink\" data-ids=\"" + esc(id) + "\">" + esc(id) + "</button> <span class=\"" + (f.severity === "P1" ? "crit" : f.severity === "P2" ? "warn" : "") + "\">" + f.severity + "</span> " + esc(f.title) + "</li>" : ""; };
+  var findingLi = function (id) { var f = FBY.get(id); return f ? "<li><button class=\"idlink\" data-ids=\"" + esc(id) + "\">" + esc(id) + "</button> <span class=\"" + (f.severity === "P1" ? "crit" : f.severity === "P2" ? "warn" : "") + "\">" + esc(f.severity) + "</span> " + esc(f.title) + "</li>" : ""; };
   function select(id) {
     clearMarks(); links.innerHTML = ""; markFile(null);
     var n = N.get(id);
@@ -281,8 +289,8 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
     var set = new Map();
     adj.get(id).forEach(function (x) { if (!set.has(x.to)) set.set(x.to, { d: 1, x: x }); });
     adj.get(id).forEach(function (x) { adj.get(x.to).forEach(function (y2) { if (y2.to !== id && !set.has(y2.to)) set.set(y2.to, { d: 2, x: y2, via: x.to }); }); });
-    var lh = "";
-    set.forEach(function (v, to) { var m = N.get(to), from = v.d === 1 ? n : N.get(v.via); if (m && from && m.cx != null && from.cx != null) lh += "<path d=\"" + pathBetween(from, m) + "\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"" + (v.d === 1 ? 2 : 1) + "\" stroke-opacity=\"" + (v.d === 1 ? .9 : .45) + "\"/>"; });
+    var lh = "", drawn = 0, CAP = 600;
+    set.forEach(function (v, to) { if (drawn >= CAP && v.d === 2) return; var m = N.get(to), from = v.d === 1 ? n : N.get(v.via); if (m && from && m.cx != null && from.cx != null && ++drawn) lh += "<path d=\"" + pathBetween(from, m) + "\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"" + (v.d === 1 ? 2 : 1) + "\" stroke-opacity=\"" + (v.d === 1 ? .9 : .45) + "\"/>"; });
     links.innerHTML = lh;
     var L = LBY.get(n.layer).layer;
     var ph = "<div class=\"lay\">" + esc(L.label) + "</div><h3>" + esc(n.name) + "</h3><div class=\"anc\">" + esc(n.anchor) + (n.alsoAt && n.alsoAt.length ? " (+" + n.alsoAt.length + " more: " + n.alsoAt.slice(0, 4).map(esc).join(", ") + (n.alsoAt.length > 4 ? ", …" : "") + ")" : "") + "</div>";
@@ -296,16 +304,18 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
     un.forEach(function (u) { notes.push("<span class=\"warn\">" + esc(u.reason) + ": <span class=\"k\">" + esc(u.target) + "</span></span>"); });
     if (!deg(n)) notes.push("<span class=\"warn\">no partner on any layer</span>");
     if (notes.length) ph += "<h4>what the joins say</h4><ul>" + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
-    var groups = {};
+    var groups = dict();
     set.forEach(function (v, to) { var m = N.get(to); if (m) (groups[m.layer] = groups[m.layer] || []).push({ m: m, v: v }); });
     ph += "<h4>restated in</h4>";
     var any = LAYERS.some(function (l) { return groups[l.id]; });
     ph += any ? LAYERS.filter(function (l) { return groups[l.id]; }).map(function (l) {
-      return "<div class=\"small\" style=\"margin-top:6px\"><b>" + esc(l.label) + "</b></div><ul>" + groups[l.id].sort(function (a, b) { return a.v.d - b.v.d; }).map(function (g) {
+      var all = groups[l.id].sort(function (a, b) { return a.v.d - b.v.d; }), more = all.length - 60;
+      return "<div class=\"small\" style=\"margin-top:6px\"><b>" + esc(l.label) + " · " + all.length + "</b></div><ul>" + all.slice(0, 60).map(function (g) {
         var arrow = g.v.x.dir === "out" ? "→" : "←";
         return "<li>" + (g.v.d === 1 ? arrow + " " : "") + "<button class=\"linkish\" data-sel=\"" + esc(g.m.id) + "\">" + esc(g.m.name) + "</button> <span class=\"small\">" + esc(g.v.x.e.kind) + (g.v.d === 2 ? ", through " + esc(N.get(g.v.via).name) : "") + "</span><div class=\"anc\" style=\"margin:0\">" + esc(g.v.d === 1 && g.v.x.e.anchor ? g.v.x.e.anchor : g.m.anchor) + "</div></li>";
-      }).join("") + "</ul>";
+      }).join("") + (more > 0 ? "<li class=\"small\">… and " + more + " more (use search or the report)</li>" : "") + "</ul>";
     }).join("") : "<div class=\"small\">nothing: this name has no partner on any layer</div>";
+    if (drawn >= CAP) ph += "<div class=\"small\">Lines capped at " + CAP + " for speed; the lists above are complete up to 60 per layer.</div>";
     if (n.findings && n.findings.length) ph += "<h4>findings that name it</h4><ul>" + n.findings.map(findingLi).join("") + "</ul>";
     panel.innerHTML = ph;
   }
@@ -340,11 +350,11 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
   var UNF = new Map(); (B.unresolved || []).forEach(function (u) { var f = fileOf(u.anchor); UNF.set(f, (UNF.get(f) || 0) + 1); });
   var depOut = new Map(), depIn = new Map();
   B.edges.forEach(function (e) { if (e.kind !== "depends") return; var a = N.get(e.from), b = N.get(e.to); if (!a || !b) return; var fa = fileOf(a.anchor), fb = fileOf(b.anchor); depOut.set(fa, (depOut.get(fa) || 0) + 1); depIn.set(fb, (depIn.get(fb) || 0) + 1); });
-  var tree = { dirs: {}, files: [] };
-  Array.from(FILES.keys()).sort().forEach(function (f) { var parts = f.split("/"), cur = tree; for (var i = 0; i < parts.length - 1; i++) { cur = cur.dirs[parts[i]] = cur.dirs[parts[i]] || { dirs: {}, files: [] }; } cur.files.push(f); });
+  var tree = { dirs: dict(), files: [] };
+  Array.from(FILES.keys()).sort().forEach(function (f) { var parts = f.split("/"), cur = tree; for (var i = 0; i < parts.length - 1; i++) { cur = cur.dirs[parts[i]] = cur.dirs[parts[i]] || { dirs: dict(), files: [] }; } cur.files.push(f); });
   var countIn = function (t) { var c = t.files.length; Object.keys(t.dirs).forEach(function (k) { c += countIn(t.dirs[k]); }); return c; };
   var fileRow = function (f) {
-    var ids = Array.from(FILES.get(f)), per = {}, w = "P9";
+    var ids = Array.from(FILES.get(f)), per = dict(), w = "P9";
     ids.forEach(function (id) { var n = N.get(id); per[n.layer] = (per[n.layer] || 0) + 1; var s = worst(n); if (s < w) w = s; });
     var pips = LAYERS.filter(function (l) { return per[l.id]; }).map(function (l) { return "<span class=\"pip\" title=\"" + esc(l.label) + "\"><i style=\"background:" + LBY.get(l.id).color + "\"></i>" + per[l.id] + "</span>"; }).join("");
     var extra = (w <= "P2" ? "<span class=\"pip sev-" + w + "\">" + w + "</span>" : "") + (UNF.get(f) ? "<span class=\"pip sev-P2\" title=\"unresolved call sites, cells or imports\">" + UNF.get(f) + " unresolved</span>" : "") +
@@ -371,7 +381,7 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
     select(null); markFile(f);
     var ids = FILES.get(f) || new Set();
     DOT.forEach(function (d, id) { d.classList.toggle("dim", !ids.has(id)); d.classList.toggle("lit", ids.has(id)); });
-    var groups = {}; ids.forEach(function (id) { var n = N.get(id); (groups[n.layer] = groups[n.layer] || []).push(n); });
+    var groups = dict(); ids.forEach(function (id) { var n = N.get(id); (groups[n.layer] = groups[n.layer] || []).push(n); });
     var un = (B.unresolved || []).filter(function (u) { return fileOf(u.anchor) === f; });
     panel.innerHTML = "<div class=\"lay\">file</div><h3>" + esc(f.split("/").pop()) + "</h3><div class=\"anc\">" + esc(f) + "</div>" +
       LAYERS.filter(function (l) { return groups[l.id]; }).map(function (l) { return "<h4>" + esc(l.label) + " · " + groups[l.id].length + "</h4><ul>" + groups[l.id].map(function (n) { return "<li><button class=\"linkish\" data-sel=\"" + esc(n.id) + "\">" + esc(n.name) + "</button> <span class=\"anc\" style=\"display:inline\">" + esc(n.anchor.replace(f, "")) + "</span></li>"; }).join("") + "</ul>"; }).join("") +
@@ -387,7 +397,7 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
     var re = new RegExp("(" + terms.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")", "g");
     return s.split(re).map(function (part, i) { return i % 2 ? "<mark>" + esc(part) + "</mark>" : esc(part); }).join("");
   };
-  var side = function (s) { return "<div class=\"side\"><h4>" + esc(s.label) + "</h4>" + s.items.map(function (it) { return "<pre><span class=\"path\">" + esc(it.anchor) + "</span>\n" + mark(it.quote, it.highlight) + "</pre>"; }).join("") + "</div>"; };
+  var side = function (s) { return "<div class=\"side\"><h4>" + esc(s.label) + "</h4>" + s.items.map(function (it) { return "<pre><span class=\"path\">" + esc(it.anchor || ("$ " + (it.command || ""))) + "</span>\n" + mark(it.quote, it.highlight) + "</pre>"; }).join("") + "</div>"; };
   $("s-spot").innerHTML = spots.length ? "<h2>3. The breaks a user hits today</h2><p class=\"small\">Each card puts what one side sends next to what the other side reads, quoted verbatim with file and line.</p><div class=\"cards\">" +
     spots.map(function (f) { return "<div class=\"card\"><h3>" + esc(f.id) + " · " + esc(f.title) + "</h3><div class=\"sides\">" + side(f.evidence.left) + side(f.evidence.right) + "</div><p class=\"small\" style=\"margin-top:8px\">" + esc(f.evidence.verdict || "") + " <button class=\"idlink\" data-ids=\"" + esc(f.id) + "\">" + esc(f.id) + " ↓</button></p></div>"; }).join("") + "</div>"
     : "<h2>3. The breaks a user hits today</h2><div class=\"empty\">No P1 finding with send/read evidence yet. When the findings protocol confirms a break, its two sides appear here.</div>";

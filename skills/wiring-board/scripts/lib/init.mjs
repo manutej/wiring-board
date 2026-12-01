@@ -39,9 +39,15 @@ export function initConfig(root, opts = {}) {
   /** @type {string[]} */
   const skipped = [];
   const used = new Set();
-  let goModule = "";
-  const goMod = join(abs, "go.mod");
-  if (existsSync(goMod)) goModule = (readFileSync(goMod, "utf8").match(/^module\s+(\S+)/m) || [])[1] ?? "";
+  /** @type {{dir:string, module:string}[]} go modules found anywhere in the tree (root first) */
+  const goMods = [];
+  if (existsSync(join(abs, "go.mod"))) goMods.push({ dir: "", module: (readFileSync(join(abs, "go.mod"), "utf8").match(/^module\s+(\S+)/m) || [])[1] ?? "" });
+  for (const f of repo.select(["**/go.mod"])) {
+    if (f === "go.mod") continue;
+    const tf = repo.read(f);
+    const mod = tf ? (tf.text.match(/^module\s+(\S+)/m) || [])[1] : undefined;
+    if (mod) goMods.push({ dir: f.slice(0, -"go.mod".length), module: mod });
+  }
 
   for (const p of presets) {
     const markers = p.detect.contains.split("|").filter(Boolean);
@@ -60,7 +66,11 @@ export function initConfig(root, opts = {}) {
     for (const j of p.joins ?? []) {
       /** @type {any} */
       const copy = { ...j, from: rename[j.from] ?? j.from, to: rename[j.to] ?? j.to };
-      if (copy.rootPrefixes) copy.rootPrefixes = copy.rootPrefixes.map((/** @type {string} */ x) => x.replace("MODULE_PATH", goModule || "MODULE_PATH"));
+      if (copy.rootPrefixes && copy.rootPrefixes.some((/** @type {string} */ x) => x.includes("MODULE_PATH"))) {
+        // a module at sub/ maps "<module>/" to "sub/" with the "prefix=>dir/" form
+        copy.rootPrefixes = goMods.filter((g) => g.module).map((g) => (g.dir ? `${g.module}/=>${g.dir}` : `${g.module}/`));
+        if (goMods.some((g) => g.dir)) copy.description = `${copy.description}; modules: ${goMods.map((g) => `${g.module} at ${g.dir || "."}`).join(", ")}`;
+      }
       joins.push(copy);
     }
   }

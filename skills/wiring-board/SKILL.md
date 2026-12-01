@@ -22,7 +22,7 @@ after a declared normalisation, and every count is computed from the data, never
 ## Files in this skill
 
 - `scripts/wiring-board.mjs`: the zero-dependency CLI (`init`, `presets`, `extract`, `build`, `validate`, `report`, `query`, `diff`, `render`, `all`).
-- `schemas/board.schema.json`, `schemas/config.schema.json`: the typed contract (JSON Schema 2020-12).
+- `schemas/board.schema.json`, `schemas/overlay.schema.json`, `schemas/config.schema.json`: the typed contract (JSON Schema 2020-12).
 - `assets/presets/*.json`: tested extractors (cobra, commander, click/typer/argparse, MCP tools, OpenAPI, gRPC, router switch, HTTP routes, env vars, Make targets, JS/Python/Go dependency trees).
 - `assets/board-template.html`: the renderer. `assets/overlay.template.json`: the findings/glue skeleton.
 - `references/`: read the one a step names; do not load them all up front.
@@ -38,9 +38,9 @@ Run the CLI as `node <skill-dir>/scripts/wiring-board.mjs <command>` (below: `wb
 5. **Read the report, not the graph.** `wb report .wiring/graph.json` gives counts per layer, what falls off at each join, and every unresolved call site, cell or import. `wb query .wiring/graph.json <name>` prints one name's restatement chain (like clicking a dot). This is the cheap view for agents; keep the full graph out of context.
 6. **Find, then verify.** Turn unresolved references, names with no partner, and suspicious pairs into candidate findings, each with a repro command and anchors. A different agent or session (not the one that found it) re-runs every repro and marks it CONFIRMED, UNCERTAIN, INTENTIONAL or REFUTED; the lead re-checks every P1 by hand and quotes both sides. Drop refuted ones. Protocol, severities and prompts: `references/05-findings-protocol.md` and `references/08-orchestration.md`.
 7. **Classify the glue.** For each layer pair, record what keeps it in sync today: `none`, `names` (a check that compares names only), `hand` (a hand-kept list or test), `construction` (one is generated from the other). Link the findings each gap explains. `references/06-glue-matrix.md`.
-8. **Build, validate, render.** Write `.wiring/overlay.json` (start from `assets/overlay.template.json`), then `wb all --config wiring.config.json`. This writes `graph.json`, `board.json`, `report.md` and `wiring-board.html`, and checks the law ontology (unique ids, closed references, repo-relative anchors, P1 has two anchors plus confirmation, every finding reproducible). Fix every error; read every warning. Contract and laws: `references/02-board-contract.md`.
+8. **Build, validate, render.** Write `.wiring/overlay.json` (start from `assets/overlay.template.json`), then `wb all --config wiring.config.json`. This writes `graph.json`, `board.json`, `report.md` and `wiring-board.html`, and checks the law ontology (unique ids, closed references, repo-relative anchors, P1 has two anchors plus confirmation, every finding reproducible). Unknown overlay keys are rejected, so typos surface. Then `wb validate .wiring/board.json --root <repo>` also checks that every anchored file exists. Fix every error; read every warning. Contract and laws: `references/02-board-contract.md`.
 9. **Deliver.** Hand over the HTML board (self-contained, offline, light/dark, keyboard-accessible) and `report.md`. Lead with the P1s, say what the method cannot see (handler bodies, run-time names, parameter shapes unless extracted), and name the single cheapest glue that would have caught most findings. How to read and publish the board: `references/07-reading-the-board.md`.
-10. **Keep it alive (optional).** Commit `wiring.config.json` and `.wiring/overlay.json`; in CI, run `wb extract` and `wb diff <baseline> <new> --fail` so a removed join or newly orphaned name fails the build. `references/09-portability.md`.
+10. **Keep it alive (optional).** Commit `wiring.config.json` and `.wiring/overlay.json`; in CI, run `wb extract` and `wb diff <baseline> <new> --fail`: it fails on drift (a name removed, an edge lost, a name newly orphaned, or a new unresolved reference), not on additions. Set `SOURCE_DATE_EPOCH` for byte-identical outputs. `references/09-portability.md`.
 
 ## Rules
 
@@ -56,7 +56,7 @@ Run the CLI as `node <skill-dir>/scripts/wiring-board.mjs <command>` (below: `wb
 
 No Node.js, or a sandbox that blocks scripts: follow the same procedure by hand with `grep -rn`, write
 `board.json` directly against `schemas/board.schema.json`, and render by pasting it into
-`assets/board-template.html` in place of `__BOARD_JSON__` (escape `<` as `<`). See
+`assets/board-template.html` in place of `__BOARD_JSON__` (replace every `<` with the six characters `\u003c`). See
 `references/09-portability.md`. If the `references/` folder is missing (skill installed as a single
 file), the full package lives at the homepage above.
 

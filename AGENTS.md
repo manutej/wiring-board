@@ -20,7 +20,7 @@ Read `report` and `query` output rather than the raw graph.
 - Commands: `npm install` once, then `npm run check` (typecheck + tests + example) before any commit.
 - Runtime code in `skills/wiring-board/scripts/` has **no dependencies** and must run on Node 18+.
 - Types are JSDoc checked by `tsc --strict`. Shared shapes live in `scripts/lib/types.mjs` and must match
-  `schemas/*.schema.json`; change both together and update `references/02-board-contract.md`.
+  `schemas/*.schema.json` (config, overlay, board); change both together and update `references/02-board-contract.md`.
 - Every preset in `assets/presets/` needs a fixture in `tests/presets.test.mjs` asserting the exact names.
 - The renderer (`assets/board-template.html`) must keep: every count derived in the page, all user
   strings escaped, no network requests, keyboard access, light and dark themes. `tests/render.test.mjs`

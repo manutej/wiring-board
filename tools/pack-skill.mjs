@@ -2,8 +2,8 @@
 // @ts-check
 /**
  * Package the skill folder as dist/wiring-board.skill (a zip with wiring-board/ at its root), the
- * format accepted by skill uploaders that take a single file. Uses the system `zip` when present,
- * otherwise a tiny store-only zip writer so it runs anywhere Node runs.
+ * format accepted by skill uploaders that take a single file. Uses a tiny built-in store-only zip
+ * writer (no compression, no dependencies) so it runs anywhere Node runs.
  */
 import { readdirSync, readFileSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";

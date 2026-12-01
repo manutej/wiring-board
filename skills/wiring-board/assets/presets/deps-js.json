@@ -1,15 +1,49 @@
 {
   "id": "deps-js",
-  "description": "JavaScript/TypeScript file-level dependency tree: one node per source file, one depends-edge per relative import or require.",
-  "detect": { "include": ["**/*.{js,mjs,cjs,ts,tsx,jsx}"], "contains": "import |require(" },
+  "description": "JavaScript/TypeScript file-level dependency tree: one node per source file, one depends-edge per relative import, require or export-from (TS ESM `./x.js` resolves to `x.ts`). Text inside comments and strings is matched too.",
+  "detect": {
+    "include": [
+      "**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+    ],
+    "contains": "import |require("
+  },
   "layers": [
-    { "id": "jsfiles", "label": "JS/TS modules", "kind": "filesystem", "source": "source files",
-      "extract": [ { "type": "files", "include": ["**/*.{js,mjs,cjs,ts,tsx,jsx}"], "exclude": ["**/*.d.ts", "**/dist/**", "**/build/**"] } ] }
+    {
+      "id": "jsfiles",
+      "label": "JS/TS modules",
+      "kind": "filesystem",
+      "source": "source files",
+      "extract": [
+        {
+          "type": "files",
+          "include": [
+            "**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+          ],
+          "exclude": [
+            "**/*.d.{ts,mts,cts}",
+            "**/dist/**",
+            "**/build/**"
+          ]
+        }
+      ]
+    }
   ],
   "joins": [
-    { "id": "js-imports", "type": "import", "from": "jsfiles", "to": "jsfiles", "kind": "depends", "description": "relative import/require/export-from specifiers",
-      "include": ["**/*.{js,mjs,cjs,ts,tsx,jsx}"], "exclude": ["**/*.d.ts"],
-      "pattern": "(?:\\bimport\\s[^'\"`;]*?from\\s*|\\bimport\\s*\\(\\s*|\\brequire\\s*\\(\\s*|\\bexport\\s[^'\"`;]*?from\\s*|^\\s*import\\s+)['\"]([^'\"]+)['\"]",
-      "target": "$1" }
+    {
+      "id": "js-imports",
+      "type": "import",
+      "from": "jsfiles",
+      "to": "jsfiles",
+      "kind": "depends",
+      "description": "relative import/require/export-from specifiers",
+      "include": [
+        "**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "exclude": [
+        "**/*.d.{ts,mts,cts}"
+      ],
+      "pattern": "(?:\\bimport\\s[^'\"`;]*?from\\s*|\\bimport\\s*\\(\\s*|\\brequire\\s*\\(\\s*|\\bexport\\s[^'\"`;]*?from\\s*|^[ \\t]*import[ \\t]+)['\"]([^'\"]+)['\"]",
+      "target": "$1"
+    }
   ]
 }

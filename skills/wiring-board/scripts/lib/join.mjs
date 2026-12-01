@@ -1,6 +1,6 @@
 // @ts-check
 import { posix } from "node:path";
-import { compile, expand } from "./fsutil.mjs";
+import { compile, expand, matchOffset } from "./fsutil.mjs";
 import { normalize } from "./normalize.mjs";
 
 /** @typedef {import("./types.mjs").GraphNode} GraphNode */
@@ -63,15 +63,17 @@ function byFile(nodes, layer) {
  */
 export function cellCandidates(cell, stripPrefix) {
   const spans = [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  // an entirely italic cell (*prose* or _prose_) names nothing; `__init__` is not italic
+  if (!spans.length && /^(\*(?!\*)[\s\S]*\*|_(?!_)[\s\S]*[^_]_)$/.test(cell.trim())) return [];
   const raw = spans.length ? spans : [cell];
   /** @type {string[]} */
   const out = [];
   for (let c of raw) {
     c = c.trim();
-    if (/^[*_].*[*_]$/.test(c)) continue; // an italic cell is prose, not a name
     for (const p of stripPrefix) if (c.startsWith(p)) c = c.slice(p.length);
+    let prev = "";
+    while (prev !== c) { prev = c; c = c.replace(/\([^()]*\)\??/g, ""); } // foo(bar(baz)) -> foo
     c = c
-      .replace(/\([^)]*\)\??/g, "")      // foo(bar) -> foo
       .replace(/<[^>]*>/g, " ")           // <placeholder>
       .replace(/\[[^\]]*\]/g, " ")        // [optional]
       .replace(/(^|\s)--?[A-Za-z][\w-]*(=\S+)?/g, " ") // --flags
@@ -132,14 +134,14 @@ export function runJoins(joins, nodes, repo, filesMatched) {
         const re = compile(j.pattern, j.flags);
         for (const m of tf.text.matchAll(re)) {
           filesMatched.add(f);
-          const anchor = tf.anchor(m.index ?? 0);
+          const anchor = tf.anchor(matchOffset(m));
           const raw = expand(j.target, m, f);
           const targets = ix.get(normalize(raw, j.normalize));
           if (!targets || !targets.length) { miss(anchor, raw, `no ${j.to} node named "${raw}"`); continue; }
           const inFile = owners.get(f) ?? [];
           let sources = inFile.map((x) => x.node);
           if (scope === "nearest-preceding") {
-            const line = tf.lineOf(m.index ?? 0);
+            const line = tf.lineOf(matchOffset(m));
             const prev = inFile.filter((x) => x.line <= line);
             sources = prev.length ? [prev[prev.length - 1].node] : [];
           }
@@ -157,12 +159,12 @@ export function runJoins(joins, nodes, repo, filesMatched) {
         const cands = cellCandidates(cell, j.stripPrefix ?? []);
         let hit = false;
         for (const c of cands) {
-          const key = normalize(c, j.normalize);
           /** @type {GraphNode[] | undefined} */
-          let targets = ix.get(key);
+          let targets = ix.get(normalize(c, j.normalize));
           if (!targets && (j.match ?? "exact") === "longest-prefix") {
-            const toks = key.split(" ");
-            for (let k = toks.length - 1; k >= 1 && !targets; k--) targets = ix.get(toks.slice(0, k).join(" "));
+            // shorten by whole words before normalising, so `snake` and friends still apply
+            const toks = c.split(" ");
+            for (let k = toks.length - 1; k >= 1 && !targets; k--) targets = ix.get(normalize(toks.slice(0, k).join(" "), j.normalize));
           }
           for (const b of targets ?? []) { link(a, b, a.anchor); hit = true; }
         }
@@ -185,7 +187,8 @@ export function runJoins(joins, nodes, repo, filesMatched) {
         for (const m of tf.text.matchAll(re)) {
           let spec = expand(j.target, m, f).trim();
           if (!spec) continue;
-          const anchor = tf.anchor(m.index ?? 0);
+          const anchor = tf.anchor(matchOffset(m));
+          const roots = ["", ...(j.sourceRoots ?? []).map((r) => r.replace(/\/+$/, "") + "/")];
           /** @type {string|null} */
           let base = null;
           if (spec.startsWith(".")) {
@@ -199,21 +202,35 @@ export function runJoins(joins, nodes, repo, filesMatched) {
               base = posix.join(posix.dirname(f), spec);
             }
           } else {
-            const pre = (j.rootPrefixes ?? []).find((p) => spec.startsWith(p));
-            if (pre !== undefined) base = spec.slice(pre.length).replace(/^\/+/, "");
+            // "prefix" maps to the repo root; "prefix=>dir/" maps to a subdirectory (e.g. a nested go.mod)
+            const pre = (j.rootPrefixes ?? []).map((x) => x.split("=>")).find(([p]) => spec.startsWith(p));
+            if (pre !== undefined) base = (pre[1] ?? "") + spec.slice(pre[0].length).replace(/^\/+/, "");
             else if (j.dotted && toByName.size) {
-              const guess = spec.replace(/\./g, "/");
-              const isLocal = [...toByName.keys()].some((k) => k === guess || k.startsWith(guess + ".") || k.startsWith(guess + "/"));
-              if (isLocal) base = guess;
+              const rel = spec.replace(/\./g, "/");
+              for (const r of roots) {
+                const guess = r + rel;
+                if ([...toByName.keys()].some((k) => k === guess || k.startsWith(guess + ".") || k.startsWith(guess + "/"))) { base = guess; break; }
+              }
             }
           }
           if (base === null) { external++; continue; }
           base = posix.normalize(base);
-          /** @type {GraphNode|undefined} */
-          let b;
-          for (const e of exts) { b = toByName.get(base + e); if (b) break; }
-          if (!b) for (const i of idx) { for (const e of exts) { b = toByName.get(`${base}/${i}${e}`); if (b) break; } if (b) break; }
-          if (!b) b = toByName.get(base); // directory-named nodes (nameAs: "dir")
+          /** @param {string} b @returns {GraphNode|undefined} */
+          const resolveBase = (b) => {
+            /** @type {string[]} */
+            const stems = [b];
+            // TypeScript ESM: `./x.js` may name `x.ts`
+            const ext = b.match(/\.(m|c)?jsx?$/);
+            if (ext) { const s0 = b.slice(0, -ext[0].length); stems.push(s0 + ".ts", s0 + ".tsx", s0 + ".mts", s0 + ".cts", s0); }
+            for (const st of stems) for (const e of exts) { const hit = toByName.get(st + e); if (hit) return hit; }
+            for (const i of idx) for (const e of exts) { const hit = toByName.get(`${b}/${i}${e}`); if (hit) return hit; }
+            return toByName.get(b);
+          };
+          // `from pkg import mod`: prefer the submodule file when the imported member is one
+          const members = j.members ? expand(j.members, m, f).split(/[\s,()]+/).map((x) => x.split(/\s+as\s+/)[0]).filter((x) => /^\w+$/.test(x)) : [];
+          const memberHits = members.map((mb) => { const st = posix.join(base ?? "", mb); for (const e of exts) { const h = toByName.get(st + e); if (h && e) return h; } for (const i of idx) for (const e of exts) { const h = toByName.get(`${st}/${i}${e}`); if (h) return h; } return undefined; }).filter((x) => x !== undefined);
+          if (memberHits.length) { for (const b of memberHits) link(a, /** @type {GraphNode} */ (b), anchor); continue; }
+          const b = resolveBase(base);
           if (b) link(a, b, anchor); else miss(anchor, spec, `import resolves to no ${j.to} node`);
         }
       }

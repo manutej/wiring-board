@@ -4,14 +4,17 @@ An extractor turns files into names. Three types:
 
 | type | one node per | key fields |
 |---|---|---|
-| `regex` | match of `pattern` in files matching `include` | `name` template (`$1`, `$<group>`, `${file}`, `${stem}`, `${dir}`), optional `detail`, `attrs` |
+| `regex` | match of `pattern` in files matching `include` | `name` template (`$1`, `$<group>`, `${file}`, `${stem}`, `${dir}`, expanded once), optional `detail`, `attrs`, `normalize` steps for the name |
 | `markdown-table` | row of any table whose header has `nameColumn` | `cells: { layerId: "Header text" }` stores each cell for a `cells` join |
 | `files` | file matching `include` | `nameAs`: `path` (default), `stem`, or `dir` (one node per directory, e.g. Go packages) |
 
 Patterns are JavaScript regular expressions, compiled with flags `gm` unless `flags` is given. In JSON,
-double every backslash (`\\s`, `\\(`). Globs support `**`, `*`, `?`, `{a,b}`, `[0-9]`, `[!x]`.
-`.git`, `node_modules`, `.venv`, `__pycache__` and `.wiring` are always excluded; files over
-`maxFileBytes` (2 MB) and binary files are skipped.
+double every backslash (`\\s`, `\\(`). Prefer `^[ \t]*` to `^\s*` (both anchor correctly, the first is
+clearer). Globs support `**`, `*`, `?`, `{a,b}`, `[0-9]`, `[!x]`; a glob without `/` matches a file or
+folder of that name at any depth (gitignore style: `build` excludes every `build/`). `.git`,
+`node_modules`, `.venv`, `__pycache__` and `.wiring` are excluded at any depth; files over
+`maxFileBytes` (2 MB) and binary files are skipped. Markdown tables inside fenced code blocks are ignored,
+and only wrapping emphasis is removed from cells (`notes_add` keeps its underscore).
 
 ## How to write one well
 
@@ -28,17 +31,17 @@ double every backslash (`\\s`, `\\(`). Globs support `**`, `*`, `?`, `{a,b}`, `[
 |---|---|---|
 | `cli-cobra` | cli | Go `Use: "name ..."` |
 | `cli-commander` | cli | `.command('name ...')` (commander, yargs) |
-| `cli-python` | cli | click/typer decorated functions, argparse `add_parser('name')` |
-| `mcp-tools` | mcp | `registerTool("x")`, `server.tool("x")`, Python `@mcp.tool` functions |
+| `cli-python` | cli | click/typer explicit names or function names with `_`→`-`, argparse `add_parser('name')` |
+| `mcp-tools` | mcp | `registerTool("x")`, `server.tool("x")`, Python `@mcp.tool` (bare, called, or with `name=`) |
 | `openapi` | http | `operationId` in `*openapi*`/`*swagger*` YAML/JSON |
 | `grpc-proto` | rpc | `rpc Method(` in `.proto` |
 | `router-switch` | wire | `case "ns.method":` labels (JSON-RPC, WebSocket, BiDi, Redux reducers) |
 | `http-routes` | routes | `app.get('/x')`, `@app.post("/x")` as `get /x` |
 | `env-vars` | env | `process.env.X`, `os.Getenv("X")`, `os.getenv("X")`, `env::var("X")` |
 | `make-targets` | make | Makefile targets (not `VAR := x`, not `.PHONY`) |
-| `deps-js` | jsfiles | JS/TS files plus a relative-import `depends` join |
-| `deps-python` | pyfiles | Python modules plus local absolute and relative imports |
-| `deps-go` | gopkgs | Go package directories plus imports under the module path (from `go.mod`) |
+| `deps-js` | jsfiles | JS/TS files plus a relative-import `depends` join (TS ESM `./x.js` → `x.ts`) |
+| `deps-python` | pyfiles | Python modules plus local imports, `from pkg import submodule`, `src/` layouts |
+| `deps-go` | gopkgs | Go package directories plus imports under each `go.mod` module path (nested modules too) |
 
 `wb presets` lists them; `wb init --only cli-cobra,mcp-tools` applies a subset.
 

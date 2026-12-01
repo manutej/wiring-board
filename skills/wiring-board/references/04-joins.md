@@ -10,7 +10,7 @@ literal reference with a file and line, so a reader can re-check it with `grep`.
 | `exact` | `normalize(from.name) == normalize(to.name)` | two layers sharing a vocabulary: clients ↔ router, docs env ↔ code env | `normalize`, `normalizeFrom`, `normalizeTo` |
 | `call-site` | a `pattern` match in an `include` file names a `to` node; the owner is a `from` node anchored in the same file | CLI command → tool it calls; tool → wire method; test → command | `pattern`, `target`, `scope` |
 | `cells` | a docs row's cell for the `to` layer names a `to` node | a reference table against each layer it claims | `match`, `stripPrefix`, `empty` |
-| `import` | an import specifier in a file resolves to a file/package node | dependency trees, file ↔ module mapping | `target`, `extensions`, `indexFiles`, `dotted`, `rootPrefixes` |
+| `import` | an import specifier in a file resolves to a file/package node | dependency trees, file ↔ module mapping | `target`, `members`, `extensions`, `indexFiles`, `dotted`, `rootPrefixes`, `sourceRoots` |
 
 Edge kinds default by type (`restates`, `calls`, `documents`, `depends`); override with `kind`.
 Hand-verified edges that no rule can find go in `overlay.edges` with an anchor; they are drawn like any other.
@@ -45,6 +45,7 @@ turns the cell into candidate names:
 3. `stripPrefix` removes a program name (`"vibium "`); placeholders `<x>`, optionals `[x]`, call
    parentheses `(x)` and `--flags` are dropped.
 4. `match: "longest-prefix"` tries `find text`, then `find`, so `vibium find text <val>` matches `find text`.
+   Words are dropped before normalisation, so it works with `snake` and friends.
 
 The report splits each docs gap into rows that *name something missing* (unresolved: stale docs or a
 missing feature) and rows that *leave the cell empty* (documented absence).
@@ -56,9 +57,16 @@ Use a `files` layer as both `from` and `to`, then an `import` join:
 - Relative specifiers (`./x`, `../y`) resolve against the importing file, trying `extensions`
   (default: none, `.js .mjs .cjs .ts .tsx .jsx .mts .cts .py .go .rs .java .kt .rb .php .cs .swift`) and
   `indexFiles` (`index`, `__init__`, `mod`).
-- `dotted: true` handles Python: `from .a.b import c`, and absolute `pkg.mod` when `pkg/mod.py` exists.
-- `rootPrefixes` maps module paths to the repo root (Go: `example.com/app/`; `init` reads `go.mod`).
+- TypeScript ESM specifiers that name the emitted file (`./x.js`, `./y.mjs`) also try `x.ts`, `x.tsx`, `y.mts`.
+- `dotted: true` handles Python: `from .a.b import c`, and absolute `pkg.mod` when `pkg/mod.py` exists,
+  also under each of `sourceRoots` (e.g. `["src"]`).
+- `members` (a template such as `$2`) lists the imported names; `from pkg import mod` links to `pkg/mod.py`
+  when that file exists, else to the package.
+- `rootPrefixes` maps module paths to the repo root (`example.com/app/`), or to a folder with
+  `prefix=>dir/` (`example.com/svc/=>svc/`); `init` writes these from every `go.mod` it finds.
 - Anything else is counted as `external` (third-party), not unresolved.
+- Patterns read text, not syntax: an `import x` line inside a docstring, comment or string also counts.
+  Narrow the pattern or exclude the file if that matters.
 
 With `nameAs: "dir"` the nodes are packages (Go), and edges are package dependencies.
 The board's tree view shows, per file, "imports N · imported by M"; the map shows the edges.

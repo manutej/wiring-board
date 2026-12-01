@@ -172,6 +172,7 @@
  * @property {string} name          template: $1, $<group>, ${file}, ${stem}, ${dir}
  * @property {string} [detail]
  * @property {Record<string,string>} [attrs]
+ * @property {NormalizeStep[]} [normalize]  applied to the expanded name
  */
 
 /**
@@ -216,7 +217,7 @@
 /** @typedef {JoinConfigBase & {type:"exact", normalizeFrom?:NormalizeStep[], normalizeTo?:NormalizeStep[]}} ExactJoin */
 /** @typedef {JoinConfigBase & {type:"call-site", include:string[], exclude?:string[], pattern:string, flags?:string, target:string, scope?:"file"|"nearest-preceding"}} CallSiteJoin */
 /** @typedef {JoinConfigBase & {type:"cells", match?:"exact"|"longest-prefix", stripPrefix?:string[], empty?:string[]}} CellsJoin */
-/** @typedef {JoinConfigBase & {type:"import", include:string[], exclude?:string[], pattern:string, flags?:string, target:string, extensions?:string[], indexFiles?:string[], dotted?:boolean, rootPrefixes?:string[]}} ImportJoin */
+/** @typedef {JoinConfigBase & {type:"import", include:string[], exclude?:string[], pattern:string, flags?:string, target:string, extensions?:string[], indexFiles?:string[], dotted?:boolean, rootPrefixes?:string[], sourceRoots?:string[], members?:string}} ImportJoin */
 /** @typedef {ExactJoin | CallSiteJoin | CellsJoin | ImportJoin} JoinConfig */
 
 /**

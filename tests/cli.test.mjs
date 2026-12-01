@@ -18,6 +18,8 @@ test("cli: all → validate → report → query → render → diff, in a scrat
   assert.equal(all.status, 0, all.stderr);
   for (const f of ["graph.json", "board.json", "report.md", "wiring-board.html"]) assert.ok(existsSync(join(dir, ".wiring", f)), f);
   assert.equal(run(["validate", ".wiring/board.json", "--config", "wiring.config.json", "--strict"], dir).status, 0);
+  assert.equal(run(["validate", "--strict", ".wiring/board.json", "--root", "."], dir).status, 0, "boolean flags do not swallow positionals");
+  assert.equal(run(["report", ".wiring/board.json", "--limit", "abc"], dir).status, 2);
   assert.match(run(["report", ".wiring/board.json"], dir).stdout, /## Unresolved \(3\)/);
   assert.match(run(["query", ".wiring/board.json", "archive"], dir).stdout, /archive/);
   assert.equal(run(["diff", ".wiring/graph.json", ".wiring/graph.json", "--fail"], dir).status, 0);
@@ -58,4 +60,16 @@ test("pack: the .skill zip lists SKILL.md under wiring-board/", async () => {
   assert.equal(z.readUInt32LE(0), 0x04034b50);
   assert.ok(z.includes(Buffer.from("wiring-board/SKILL.md")));
   assert.equal(z.readUInt32LE(z.length - 22), 0x06054b50);
+});
+
+test("cli: init --root writes a root relative to the config file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "wb-init-"));
+  cpSync(TOY, join(dir, "repo"), { recursive: true });
+  const r = run(["init", "--root", "repo", "--out", "cfg/wiring.config.json"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const cfg = JSON.parse(readFileSync(join(dir, "cfg", "wiring.config.json"), "utf8"));
+  assert.equal(cfg.root, "../repo");
+  assert.equal(run(["extract", "--config", "cfg/wiring.config.json", "--out", "g.json"], dir).status, 0);
+  const g = JSON.parse(readFileSync(join(dir, "g.json"), "utf8"));
+  assert.ok(g.nodes.length > 0);
 });

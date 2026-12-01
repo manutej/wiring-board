@@ -28,7 +28,6 @@ export function safeJson(value) {
 export function render(board, opts = {}) {
   const tpl = readFileSync(opts.template ?? TEMPLATE, "utf8");
   const title = board.meta?.title ?? board.title ?? "Wiring board";
-  return tpl
-    .replace("__TITLE__", () => escHtml(String(title)))
-    .replace("__BOARD_JSON__", () => safeJson(board));
+  // one pass: inserted text is never scanned again, so a title or name containing a placeholder is inert
+  return tpl.replace(/__TITLE__|__BOARD_JSON__/g, (m) => (m === "__TITLE__" ? escHtml(String(title)) : safeJson(board)));
 }
