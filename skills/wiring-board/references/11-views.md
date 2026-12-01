@@ -46,11 +46,13 @@ request and push to `main` it:
 
 1. builds the board with line links to the commit;
 2. writes `board.md` into the **job summary**;
-3. posts or updates a **sticky PR comment** with the same Markdown (trimmed to GitHub's comment limit);
+3. posts one **sticky PR comment** (found again by a hidden marker and edited in place) with the same
+   Markdown, trimmed to GitHub's comment limit;
 4. uploads `board.sarif` to **code scanning**: alerts on the Security tab and annotations in the PR.
    This needs a public repository or GitHub Code Security; the step is allowed to fail otherwise;
 5. uploads the **HTML board** as a run artifact;
-6. fails on **drift** when a committed `.wiring/graph.json` exists;
+6. fails on **drift** when a committed `.wiring/graph.json` exists (the check runs before the build
+   rewrites that file, and the job still publishes the board before failing);
 7. optionally deploys the HTML to **GitHub Pages**: set the repository variable
    `WIRING_BOARD_PAGES=true` and choose Settings → Pages → Source: GitHub Actions.
 
@@ -66,9 +68,15 @@ request and push to `main` it:
 ## Sizes and limits
 
 - A GitHub comment allows 65,536 characters. `--max-chars` (default 60,000) drops the file tree, orphan
-  list, unresolved list, join table and glue table, in that order, and says what it dropped. The header,
-  diagram, P1 evidence and findings table are always kept.
-- A job summary allows about 1 MiB, so the full Markdown usually fits.
+  list, unresolved list, join table and glue table, in that order, and says what it dropped. If the header,
+  diagram, P1 evidence and findings table alone are still too long, the text is cut at a line boundary and
+  any open code fence is closed, so the note and footer still render.
+- A job summary allows about 1 MiB; the workflows render it with `--max-chars 900000` so it is complete.
+  (`board.md` written by `all` uses the 60,000 default, sized for a PR comment.)
 - Code scanning shows at most a few thousand results per upload. SARIF is capped at 5,000 results; the
   run's `properties.truncatedFrom` records how many there were.
-- `serve` binds to 127.0.0.1, is read-only, has no directory listing, and refuses paths outside the folder.
+- `serve` binds to 127.0.0.1, is read-only, has no directory listing, serves no dotfiles, resolves symlinks
+  before checking that a file is inside the folder, answers malformed URLs with 400, and in single-file
+  mode serves only that file.
+- Data from the repository is escaped in every view: no HTML, no table-splitting pipes, no `@`-mentions in
+  Markdown; no `%%` directives, backticks or quotes that could end a label in Mermaid.

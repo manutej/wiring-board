@@ -23,10 +23,14 @@ jobs:
             --link-base "${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}" \
             --path-prefix examples/toy-notes/
       - name: Job summary
-        run: cat examples/toy-notes/.wiring/board.md >> "$GITHUB_STEP_SUMMARY"
+        working-directory: examples/toy-notes
+        run: |
+          node ../../skills/wiring-board/scripts/wiring-board.mjs render .wiring/board.json --format md --out - --max-chars 900000 \
+            --link-base "${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}" --path-prefix examples/toy-notes/ >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: toy-notes-wiring-board
+          include-hidden-files: true
           path: examples/toy-notes/.wiring/
   pages:
     if: github.ref == 'refs/heads/main' && vars.WIRING_BOARD_PAGES == 'true'

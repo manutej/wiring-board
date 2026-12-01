@@ -33,24 +33,44 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
 
+      - name: Drift gate against the committed graph (runs before the build overwrites it)
+        id: drift
+        continue-on-error: true
+        run: |
+          if [ -f .wiring/graph.json ]; then
+            $WB extract --config wiring.config.json --out /tmp/graph.new.json
+            $WB diff .wiring/graph.json /tmp/graph.new.json --fail
+          else
+            echo "no committed .wiring/graph.json: drift gate skipped (commit one to enable it)"
+          fi
+
       - name: Build the board
         run: |
           $WB all --config wiring.config.json \
             --link-base "${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}"
 
-      - name: Job summary
+      - name: Job summary (full Markdown; summaries allow about 1 MiB)
         if: always()
-        run: cat .wiring/board.md >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          $WB render .wiring/board.json --format md --out - --max-chars 900000 \
+            --link-base "${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Sticky PR comment
+      - name: Sticky PR comment (one comment, found by its marker, updated in place)
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
         run: |
           { echo "<!-- wiring-board -->"; $WB render .wiring/board.json --format md --out - --max-chars 60000 \
               --link-base "${{ github.server_url }}/${{ github.repository }}/blob/${{ github.event.pull_request.head.sha }}"; } > /tmp/board-comment.md
-          gh pr comment "${{ github.event.pull_request.number }}" --edit-last --body-file /tmp/board-comment.md \
-            || gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/board-comment.md
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+                 --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- wiring-board -->"))) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@/tmp/board-comment.md > /dev/null
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file /tmp/board-comment.md
+          fi
 
       - name: Upload SARIF (code scanning; needs public repo or GitHub Code Security)
         if: always()
@@ -65,17 +85,18 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wiring-board
+          include-hidden-files: true   # .wiring/ is a hidden folder
           path: |
             .wiring/wiring-board.html
             .wiring/board.md
             .wiring/board.json
             .wiring/report.md
 
-      - name: Drift gate against the committed graph
-        if: hashFiles('.wiring/graph.json') != ''
+      - name: Fail on drift
+        if: steps.drift.outcome == 'failure'
         run: |
-          $WB extract --config wiring.config.json --out /tmp/graph.new.json
-          $WB diff .wiring/graph.json /tmp/graph.new.json --fail
+          echo "::error::wiring drift: a name disappeared, a join broke, a name was orphaned, or a new reference dangles. See the drift step's log; commit the new .wiring/graph.json if the change is intended."
+          exit 1
 
   pages:
     # Set the repository variable WIRING_BOARD_PAGES=true and choose Settings → Pages → Source: GitHub Actions.

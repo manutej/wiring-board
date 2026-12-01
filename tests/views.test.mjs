@@ -133,3 +133,66 @@ test("markdown renders as GitHub-flavoured Markdown: every table row keeps its c
   assert.match(html, /<code class="language-mermaid">flowchart TB/);
   assert.match(html, /<a href="https:\/\/github.com\/o\/r\/blob\/x\/server\/router.go#L9"><code>server\/router.go:9<\/code><\/a>/);
 });
+
+test("review fixes: pipes in code spans, CR, mentions, mermaid backticks and %% directives", async () => {
+  const { micromark } = await import("micromark");
+  const { gfm, gfmHtml } = await import("micromark-extension-gfm");
+  const b = structuredClone(board);
+  b.findings[1].title = "flag `a | b` breaks\rnext @octocat ~~x~~";
+  b.joins[0].id = "doc|`x`";
+  const html = micromark(toMarkdown(b), { extensions: [gfm()], htmlExtensions: [gfmHtml()] });
+  const row = (html.match(/<tr>\s*<td>CW-02<\/td>[\s\S]*?<\/tr>/) || [""])[0];
+  assert.equal((row.match(/<td/g) || []).length, 6, row);
+  assert.match(row, /<code>a \| b<\/code>/);
+  assert.ok(!html.includes("<del>") && !/@octocat/.test(html.replace(/@​/g, "")), "no strikethrough or live mention");
+  assert.equal(mm("`**x**` %%{init: {}}%%"), "#96;**x**#96; #37;#37;{init: {}}#37;#37;");
+  const m = toMermaid(b);
+  assert.ok(!/`|%%/.test(m.split("\n").filter((l) => /^ {2}L\d/.test(l)).join("\n")), "no backtick or %% inside node or edge lines");
+});
+
+test("review fixes: tree grouped by directory, truncation closes fences, link and prefix rules", async () => {
+  const { closeFences, prefixOf } = await import("../skills/wiring-board/scripts/lib/views.mjs");
+  const out = toMarkdown(board);
+  assert.match(out, /- \*\*cli\/\*\*\n {2}- `cli\/daemon.js`/);
+  assert.match(out, /- \*\*\(repository root\)\*\*\n {2}- `README.md`/);
+  assert.equal(closeFences("a\n```mermaid\nflowchart"), "a\n```mermaid\nflowchart\n```");
+  assert.equal(closeFences("```x\ny\n```\nz"), "```x\ny\n```\nz");
+  const tiny = toMarkdown(board, { maxChars: 1500 });
+  assert.ok(tiny.length <= 1500);
+  const opens = (tiny.match(/^```/gm) || []).length;
+  assert.equal(opens % 2, 0, "every fence is closed");
+  assert.equal(prefixOf("examples/toy-notes"), "examples/toy-notes/");
+  assert.equal(prefixOf(""), "");
+  assert.equal(inferLinkBase({ ...board, meta: { ...board.meta, subject: { repo: "evilgithub.com/o/r", commit: "abc" } } }), undefined);
+  assert.equal(inferLinkBase({ ...board, meta: { ...board.meta, subject: { repo: "git@github.com:o/r.git", commit: "feature/x" } } }), "https://github.com/o/r/blob/feature/x");
+  const s = toSarif(board, { pathPrefix: "examples/toy-notes" });
+  assert.ok(s.runs[0].results.every((r) => r.locations[0].physicalLocation.artifactLocation.uri.startsWith("examples/toy-notes/")));
+  assert.equal(s.runs[0].tool.driver.rules.find((r) => r.id === "wiring-board/break").defaultConfiguration.level, "error");
+});
+
+test("review fixes: serve survives malformed URLs, refuses symlinks out, single-file mode, dotfiles", async () => {
+  const { mkdtempSync, writeFileSync, symlinkSync, mkdirSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { request } = await import("node:http");
+  const dir = mkdtempSync(join(tmpdir(), "wb-serve-"));
+  mkdirSync(join(dir, "site")); writeFileSync(join(dir, "secret.txt"), "s3cret");
+  writeFileSync(join(dir, "site", "wiring-board.html"), "<!doctype html><title>b</title>");
+  writeFileSync(join(dir, "site", ".env"), "TOKEN=x"); writeFileSync(join(dir, "site", "board.md"), "# b");
+  symlinkSync(join(dir, "secret.txt"), join(dir, "site", "link.txt"));
+  const raw = (port, path) => new Promise((ok) => { const r = request({ host: "127.0.0.1", port, path, method: "GET" }, (res) => { res.resume(); ok(res.statusCode); }); r.on("error", () => ok(-1)); r.end(); });
+  const { server, url } = await serve({ target: join(dir, "site"), port: 0 });
+  const port = Number(new URL(url).port);
+  try {
+    for (const p of ["/%", "//", "/%E0%A4%A"]) assert.equal(await raw(port, p), 400, p);
+    assert.ok([400, 404].includes(await raw(port, "/a%00b")), "NUL is refused");
+    assert.equal(await raw(port, "/link.txt"), 403);
+    assert.equal(await raw(port, "/.env"), 404);
+    assert.equal(await raw(port, "/board.md"), 200, "server still alive after bad requests");
+  } finally { server.close(); }
+  const single = await serve({ target: join(dir, "site", "wiring-board.html"), port: 0 });
+  const p2 = Number(new URL(single.url).port);
+  try {
+    assert.equal(await raw(p2, "/"), 200);
+    assert.equal(await raw(p2, "/board.md"), 404, "single-file mode serves only the file");
+  } finally { single.server.close(); }
+});

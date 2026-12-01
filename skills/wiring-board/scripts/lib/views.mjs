@@ -34,10 +34,16 @@ export function parseAnchor(a) {
  */
 export function inferLinkBase(b) {
   const s = b.meta?.subject ?? b.subject ?? {};
-  const m = String(s.repo ?? "").match(/github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/);
+  const m = String(s.repo ?? "").match(/^(?:https?:\/\/|git@|ssh:\/\/git@)?(?:www\.)?github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/);
   if (!m || !s.commit || /\s/.test(s.commit)) return undefined;
-  return `https://github.com/${m[1]}/blob/${encodeURIComponent(s.commit)}`;
+  return `https://github.com/${m[1]}/blob/${seg(s.commit)}`;
 }
+
+/** Encode each path segment for a URL, parentheses included, slashes kept. @param {string} p */
+const seg = (p) => p.split("/").map((x) => encodeURIComponent(x).replace(/\(/g, "%28").replace(/\)/g, "%29")).join("/");
+
+/** A path prefix always ends with one slash, or is empty. @param {string|undefined} p */
+export const prefixOf = (p) => (p ? p.replace(/\\/g, "/").replace(/\/*$/, "/") : "");
 
 /**
  * Markdown link for an anchor, or a code span when no link base is known.
@@ -47,14 +53,14 @@ export function anchorLink(anchor, o) {
   const label = code(anchor);
   if (!o.linkBase) return label;
   const { path, start, end } = parseAnchor(anchor);
-  const full = (o.pathPrefix ?? "") + path;
-  const url = `${o.linkBase.replace(/\/+$/, "")}/${full.split("/").map(encodeURIComponent).join("/")}${start ? `#L${start}${end ? `-L${end}` : ""}` : ""}`;
+  const full = prefixOf(o.pathPrefix) + path;
+  const url = `${o.linkBase.replace(/\/+$/, "")}/${seg(full)}${start ? `#L${start}${end ? `-L${end}` : ""}` : ""}`;
   return `[${label}](${url})`;
 }
 
 /** Inline code that survives backticks in the text. @param {string} s */
 export function code(s) {
-  const t = String(s).replace(/\r?\n/g, " ");
+  const t = String(s).replace(/\r\n?|\n/g, " ");
   const runs = t.match(/`+/g) ?? [];
   const fence = "`".repeat(Math.max(0, ...runs.map((r) => r.length)) + 1);
   return fence === "`" ? `\`${t}\`` : `${fence} ${t} ${fence}`;
@@ -71,15 +77,26 @@ export function fenced(s, lang = "text") {
 export function md(s) {
   // backslashes first, so the escapes added below are never doubled
   return String(s ?? "")
-    .replace(/\r?\n/g, " ")
+    .replace(/\r\n?|\n/g, " ")
     .replace(/\\/g, "\\\\")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/[|`*_[\]#]/g, (c) => `\\${c}`);
+    .replace(/[|`*_[\]#~]/g, (c) => `\\${c}`)
+    .replace(/@(?=[\w-])/g, "@\u200b"); // no @-mentions from data in PR comments
+}
+
+/**
+ * A GitHub table row. Inside a table every unescaped `|` (including those in code spans) must be `\|`.
+ * @param {string[]} cells
+ */
+export function row(cells) {
+  return `| ${cells.map((c) => String(c).replace(/(?<!\\)\|/g, "\\|")).join(" | ")} |`;
 }
 
 /** Text safe inside a quoted Mermaid label (numeric entity codes, which Mermaid documents). @param {unknown} s */
 export function mm(s) {
-  return String(s ?? "").replace(/\r?\n/g, " ").replace(/#/g, "#35;").replace(/"/g, "#34;").replace(/</g, "#60;").replace(/>/g, "#62;").replace(/[|]/g, "#124;");
+  // `%` blocks %%{init}%% directives and comments; a backtick would start a markdown string
+  return String(s ?? "").replace(/\r\n?|\n/g, " ").replace(/#/g, "#35;").replace(/"/g, "#34;").replace(/</g, "#60;").replace(/>/g, "#62;")
+    .replace(/[|]/g, "#124;").replace(/`/g, "#96;").replace(/%/g, "#37;");
 }
 
 /**
@@ -178,7 +195,7 @@ export function toMarkdown(b, opts = {}) {
   const p1 = findings.filter((f) => f.severity === "P1").length;
   const conf = findings.filter((f) => f.verdict === "CONFIRMED").length;
   head.push("| names | layers | joins | no partner | unresolved | findings | confirmed | P1 |", "|---:|---:|---:|---:|---:|---:|---:|---:|",
-    `| ${b.nodes.length} | ${b.layers.length} | ${b.edges.length} | ${a.isolated.length} | ${b.unresolved.length} | ${findings.length} | ${conf} | ${p1} |`, "");
+    row([b.nodes.length, b.layers.length, b.edges.length, a.isolated.length, b.unresolved.length, findings.length, conf, p1].map(String)), "");
   S.push({ key: "head", text: head.join("\n"), keep: true });
 
   S.push({ key: "map", keep: true, text: ["## How the layers are wired", "", "Each box is a layer (names it carries, names with no partner anywhere, names in P1/P2 findings); each arrow is a join (from-names matched / total, unresolved references). Red boxes have unresolved references.", "", fenced(toMermaid(b).trimEnd(), "mermaid"), ""].join("\n") });
@@ -200,7 +217,7 @@ export function toMarkdown(b, opts = {}) {
 
   if (findings.length) {
     const T = ["## Findings", "", "| id | sev | kind | verdict | finding | where |", "|---|---|---|---|---|---|"];
-    for (const f of findings) T.push(`| ${md(f.id)} | ${f.severity} | ${md(f.kind)} | ${md(f.verdict.toLowerCase())} | ${mdi(f.title)} | ${f.anchors.slice(0, 3).map((x) => anchorLink(x, o)).join("<br>")}${f.anchors.length > 3 ? ` (+${f.anchors.length - 3})` : ""} |`);
+    for (const f of findings) T.push(row([md(f.id), f.severity, md(f.kind), md(f.verdict.toLowerCase()), mdi(f.title), `${f.anchors.slice(0, 3).map((x) => anchorLink(x, o)).join("<br>")}${f.anchors.length > 3 ? ` (+${f.anchors.length - 3})` : ""}`]));
     S.push({ key: "findings", text: T.join("\n") + "\n", keep: true });
   }
 
@@ -208,7 +225,7 @@ export function toMarkdown(b, opts = {}) {
   for (const { join, missing } of a.joinGaps) {
     if (join.type === "manual") continue;
     const total = b.nodes.filter((n) => n.layer === join.from).length;
-    G.push(`| ${code(join.id)} | ${md(label.get(join.from) ?? join.from)} → ${md(label.get(join.to) ?? join.to)} | ${total - missing.length} / ${total} | ${join.stats.unresolved} | ${md(list(missing.map((n) => n.name)))} |`);
+    G.push(row([code(join.id), `${md(label.get(join.from) ?? join.from)} → ${md(label.get(join.to) ?? join.to)}`, `${total - missing.length} / ${total}`, String(join.stats.unresolved), md(list(missing.map((n) => n.name)))]));
   }
   S.push({ key: "gaps", text: G.join("\n") + "\n" });
 
@@ -223,7 +240,7 @@ export function toMarkdown(b, opts = {}) {
     const lv = { none: "**nothing**", names: "names only", hand: "hand-kept list", construction: "by construction" };
     const T = ["## Glue: what keeps each pair in sync", "", "| surface pair | checked by | what the check sees | findings |", "|---|---|---|---|"];
     for (const g of [...(b.glue ?? [])].sort((x, y) => (y.findings?.length ?? 0) - (x.findings?.length ?? 0))) {
-      T.push(`| ${mdi(g.pair)} | ${lv[g.level] ?? md(g.level)}: ${mdi(g.check)} | ${mdi(g.sees ?? "")} | ${(g.findings ?? []).map((x) => md(x)).join(", ")} |`);
+      T.push(row([mdi(g.pair), `${lv[g.level] ?? md(g.level)}: ${mdi(g.check)}`, mdi(g.sees ?? ""), (g.findings ?? []).map((x) => md(x)).join(", ")]));
     }
     S.push({ key: "glue", text: T.join("\n") + "\n" });
   }
@@ -237,11 +254,23 @@ export function toMarkdown(b, opts = {}) {
     m.set(n.layer, (m.get(n.layer) ?? 0) + 1);
     files.set(p, m);
   }
-  const fileLines = [...files.keys()].sort().map((p) => {
-    const depth = p.split("/").length - 1;
-    const counts = [...(files.get(p) ?? new Map())].map(([l, c]) => `${md(label.get(l) ?? l)} ${c}`).join(" · ");
-    return `${"  ".repeat(Math.min(depth, 6))}- ${anchorLink(p, o)}: ${counts}`;
-  });
+  /** @type {Map<string, string[]>} files grouped by directory, one level, so nesting is never wrong */
+  const byDir = new Map();
+  for (const p of [...files.keys()].sort()) {
+    const i = p.lastIndexOf("/");
+    const d = i < 0 ? "." : p.slice(0, i);
+    const arr = byDir.get(d) ?? [];
+    arr.push(p); byDir.set(d, arr);
+  }
+  /** @type {string[]} */
+  const fileLines = [];
+  for (const [d, ps] of byDir) {
+    fileLines.push(`- **${md(d === "." ? "(repository root)" : d + "/")}**`);
+    for (const p of ps) {
+      const counts = [...(files.get(p) ?? new Map())].map(([l, c]) => `${md(label.get(l) ?? l)} ${c}`).join(" · ");
+      fileLines.push(`  - ${anchorLink(p, o)}: ${counts}`);
+    }
+  }
   S.push({ key: "tree", text: [`<details><summary>Where each name lives (${files.size} files)</summary>`, "", ...fileLines, "", "</details>", ""].join("\n") });
 
   if (a.isolated.length) {
@@ -265,9 +294,25 @@ export function toMarkdown(b, opts = {}) {
       if (out.length + foot.length + 200 <= maxChars) break;
     }
     out += `\n> Trimmed to fit ${maxChars} characters: dropped ${dropped.join(", ")}. The full board is in \`board.json\` and \`wiring-board.html\`.\n`;
-    if (out.length + foot.length > maxChars) out = out.slice(0, maxChars - foot.length - 80) + "\n\n> … truncated to fit.\n";
+    if (out.length + foot.length > maxChars) out = closeFences(out.slice(0, maxChars - foot.length - 120).replace(/\n[^\n]*$/, "")) + "\n\n> … truncated to fit.\n";
   }
   return out + foot;
+}
+
+/**
+ * Close a code fence left open by truncation, so the rest of the document is not swallowed.
+ * @param {string} text
+ */
+export function closeFences(text) {
+  /** @type {string|null} */
+  let open = null;
+  for (const line of text.split("\n")) {
+    const m = line.match(/^(`{3,}|~{3,})/);
+    if (!m) continue;
+    if (open === null) open = m[1];
+    else if (m[1][0] === open[0] && m[1].length >= open.length && line.trim() === m[1]) open = null;
+  }
+  return open === null ? text : `${text}\n${open}`;
 }
 
 /** @param {string} s */
@@ -282,7 +327,9 @@ const sha = (s) => createHash("sha256").update(s).digest("hex").slice(0, 32);
  * @returns {import("sarif").Log}
  */
 export function toSarif(b, opts = {}) {
-  const prefix = opts.pathPrefix ?? "";
+  const prefix = prefixOf(opts.pathPrefix);
+  /** @type {Record<string, "error"|"warning"|"note">} rule defaults; each result carries its own level */
+  const kindLevel = { break: "error", inconsistency: "warning", risk: "warning", unglued: "note", dead: "note", opportunity: "note" };
   const maxResults = opts.maxResults ?? 5000;
   /** @type {Record<string, "error"|"warning"|"note">} */
   const level = { P1: "error", P2: "warning", P3: "note" };
@@ -305,12 +352,12 @@ export function toSarif(b, opts = {}) {
   /** @param {string} anchor @param {number} [id] @param {string} [msg] @returns {import("sarif").Location} */
   const loc = (anchor, id, msg) => {
     const { path, start, end } = parseAnchor(anchor);
-    return { ...(id !== undefined ? { id } : {}), physicalLocation: { artifactLocation: { uri: (prefix + path).split("/").map(encodeURIComponent).join("/"), uriBaseId: "%SRCROOT%" }, region: { startLine: start ?? 1, ...(end ? { endLine: end } : {}) } }, ...(msg ? { message: { text: msg } } : {}) };
+    return { ...(id !== undefined ? { id } : {}), physicalLocation: { artifactLocation: { uri: seg(prefix + path), uriBaseId: "%SRCROOT%" }, region: { startLine: start ?? 1, ...(end ? { endLine: end } : {}) } }, ...(msg ? { message: { text: msg } } : {}) };
   };
   /** @type {import("sarif").Result[]} */
   const results = [];
   for (const f of b.findings ?? []) {
-    const ruleId = useRule(rule(`wiring-board/${f.kind}`, f.kind.replace(/^./, (c) => c.toUpperCase()), kinds[f.kind], level[f.severity]));
+    const ruleId = useRule(rule(`wiring-board/${f.kind}`, f.kind.replace(/^./, (c) => c.toUpperCase()), kinds[f.kind], kindLevel[f.kind] ?? "warning"));
     const [first, ...rest] = f.anchors;
     results.push({
       ruleId, ruleIndex: ruleIndex.get(ruleId), level: level[f.severity],

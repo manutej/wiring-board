@@ -114,16 +114,24 @@ A call site, documentation cell or import that names something the target layer 
 
 <details><summary>Where each name lives (12 files)</summary>
 
-- `README.md`: Env vars documented 2
+- **(repository root)**
+  - `README.md`: Env vars documented 2
+- **cli/**
   - `cli/daemon.js`: JS/TS modules 1
   - `cli/index.js`: CLI commands 5 · JS/TS modules 1
   - `cli/program.js`: JS/TS modules 1
-    - `clients/js/client.js`: JS client sends 5 · JS/TS modules 1
-      - `clients/python/notes/client.py`: Python client sends 3 · Env vars read 1
+- **clients/js/**
+  - `clients/js/client.js`: JS client sends 5 · JS/TS modules 1
+- **clients/python/notes/**
+  - `clients/python/notes/client.py`: Python client sends 3 · Env vars read 1
+- **docs/**
   - `docs/api.md`: Documented rows 7
+- **mcp/**
   - `mcp/rpc.ts`: JS/TS modules 1
   - `mcp/server.ts`: MCP tools 5 · JS/TS modules 1
+- **server/**
   - `server/router.go`: Wire methods 6 · Env vars read 2
+- **tests/**
   - `tests/cli.test.js`: Test invocations 2 · JS/TS modules 1
   - `tests/harness.js`: JS/TS modules 1
 
