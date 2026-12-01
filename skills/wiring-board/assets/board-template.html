@@ -410,7 +410,7 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
     var gaps = (B.joins || []).filter(function (j) { return j.from === l.id && j.type !== "manual"; }).map(function (j) {
       var linked = new Set(B.edges.filter(function (e) { return e.join === j.id; }).map(function (e) { return e.from; }));
       var miss = ns.filter(function (n) { return !linked.has(n.id); }).length;
-      return "↳ " + esc(j.id) + " to " + esc(label(j.to)) + ": " + (v - miss) + " of " + v + " matched" + (j.stats.unresolved ? ", " + j.stats.unresolved + " unresolved" : "") + (j.stats.external ? ", " + j.stats.external + " external" : "") + (j.description ? " (" + esc(j.description) + ")" : "");
+      return "↳ " + esc(j.id) + " to " + esc(label(j.to)) + ": " + (v - miss) + " of " + v + " matched" + (Number(j.stats.unresolved) ? ", " + Number(j.stats.unresolved) + " unresolved" : "") + (Number(j.stats.external) ? ", " + Number(j.stats.external) + " external" : "") + (j.description ? " (" + esc(j.description) + ")" : "");
     });
     return "<div class=\"lab\"><b>" + esc(l.label) + "</b>" + esc(l.source || l.kind || "") + "</div><div class=\"bar\" style=\"width:" + (v / maxN * 100).toFixed(1) + "%;background:" + LBY.get(l.id).color + "\"></div><div class=\"n\">" + v + "</div>" +
       gaps.map(function (g) { return "<div class=\"gap\">" + g + "</div>"; }).join("");
@@ -493,7 +493,7 @@ footer{margin-top:48px;font-size:12px;color:var(--ink-2)}
     "Names are literal strings matched by the extractors in the config; joins are exact matches after each join's declared normalisation, call sites with a file and line, documentation cells, or imports.",
     fmt((B.unresolved || []).length) + " references resolve to nothing; each is listed on its node or file."
   ];
-  var joinsList = (B.joins || []).map(function (j) { return esc(j.id) + " (" + esc(j.type) + ", " + j.stats.edges + " edges)" + (j.description ? ": " + esc(j.description) : ""); });
+  var joinsList = (B.joins || []).map(function (j) { return esc(j.id) + " (" + esc(j.type) + ", " + Number(j.stats.edges) + " edges)" + (j.description ? ": " + esc(j.description) : ""); });
   $("method").innerHTML =
     "<div class=\"box\"><h3>What the method sees</h3><ul>" + derived.concat(m.sees || []).map(function (s, i) { return "<li>" + (i < derived.length ? s.replace(/</g, "&lt;") : esc(s)) + "</li>"; }).join("") + "</ul></div>" +
     "<div class=\"box\"><h3>What it cannot see</h3><ul>" + ((m.cannotSee && m.cannotSee.length) ? m.cannotSee.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") : "<li>Function bodies: the same name with different behaviour is invisible to a name join.</li><li>Names built at run time (concatenation, loops, reflection).</li><li>Argument and parameter shapes, unless a layer extracts them.</li>") + "</ul></div>" +

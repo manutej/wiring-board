@@ -101,6 +101,8 @@ test("hostile enums and odd layer ids cannot break or inject (hand-made boards)"
   b.findings[0].severity = "<img src=x onerror=window.__p=1>";
   b.findings[1].kind = "<img src=x onerror=window.__p=2>";
   b.layers[0].color = "red;background:url(x)";
+  b.joins[0].stats.unresolved = "<img src=x onerror=window.__p=3>";
+  b.joins[0].stats.edges = "<img src=x onerror=window.__p=4>";
   b.layers.push({ id: "constructor", label: "ctor" });
   b.nodes.push({ id: "constructor:x", layer: "constructor", name: "x", anchor: "a.js:1" });
   b.edges.push({ from: "constructor:x", to: b.nodes[0].id, kind: "restates" });
